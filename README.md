@@ -1,0 +1,40 @@
+# agentic-sdlc-toolkit
+
+A Claude Code plugin that turns Anthropic's documented Claude Code best practices into
+working parts for an AI-driven software development lifecycle: agents that review plans
+and changes, a verifier that proves results with command output, a skill that scores
+any repository against the best practices, and hooks that enforce the rules a team
+writes down.
+
+> Status: work in progress. Built step by step, and every component is checked in a real
+> session before it counts as done (see [docs/verification-log.md](docs/verification-log.md)).
+
+## What is in it
+
+| Component | Type | What it does |
+|---|---|---|
+| `agentic-sdlc:plan-reviewer` | agent | Reviews an implementation plan before code is written; verifies every file and command it names |
+| `agentic-sdlc:rules-reviewer` | agent | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
+| `agentic-sdlc:verifier` | agent | Runs the repo's documented checks and reports pass or fail with the output as evidence |
+| `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |
+
+Planned next: `spec`, `ship`, `triage-failures` and `bug-hunt` skills; commit-rule, lint
+and team-gate hooks; templates for `CLAUDE.md`, `AGENTS.md` and settings.
+
+## Install
+
+```
+claude plugin marketplace add <path-or-github-url-of-this-repo>
+claude plugin install agentic-sdlc@agentic-sdlc-marketplace
+```
+
+To work on the plugin itself: `claude --plugin-dir plugins/agentic-sdlc`
+
+## Docs
+
+Start at [docs/INDEX.md](docs/INDEX.md). The checklist the audit enforces, with a source
+link for every item, is [docs/BEST_PRACTICES.md](docs/BEST_PRACTICES.md).
+
+## License
+
+MIT

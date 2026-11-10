@@ -1,0 +1,85 @@
+# Claude Code commands, by SDLC phase
+
+Source: the official command reference, https://code.claude.com/docs/en/commands, and the
+CLI reference, https://code.claude.com/docs/en/cli-reference (Claude Code 2.1.322).
+This is the working set for an AI-driven SDLC, not the full list (the reference has 100+
+commands). The course homework is to try them: the **Exercise** column is a hands-on task
+in this repo, and **Tried** is for your own notes.
+
+Run the exercises from the repo root in a session started with
+`claude --plugin-dir plugins/agentic-sdlc`, so the plugin is live.
+
+## 1. Set up context
+
+| Command | What it does | When to use it | Exercise | Tried |
+|---|---|---|---|---|
+| `/init` | Drafts a `CLAUDE.md` from the codebase | First session in a repo | Run it in a scratch copy and compare its draft with this repo's `CLAUDE.md` + `AGENTS.md` | |
+| `/memory` | Opens `CLAUDE.md` files and auto memory for editing | Fixing a rule Claude keeps getting wrong | Open it and find which files are loaded | |
+| `/context` | Shows what fills the context window | Before a long task; when answers degrade | Run `/context all` and find `AGENTS.md` in it (it loads via the `@AGENTS.md` import) | |
+| `/doctor` | Checks the setup; `prompt-audit` flags stale or conflicting instructions | After changing settings or `CLAUDE.md` | Run `/doctor prompt-audit` | |
+| `/add-dir <path>` | Adds another working directory to the session | Work spanning two repos | Add the saas repo, then ask about its `AGENTS.md` | |
+
+## 2. Plan
+
+| Command | What it does | When to use it | Exercise | Tried |
+|---|---|---|---|---|
+| `/plan [description]` | Enters plan mode (read-only until you approve) | Any change bigger than a one-liner | `/plan add a test for the MEM-7 rule` and read the plan before approving | |
+| Shift+Tab | Cycles permission modes, including plan mode | Same, from the keyboard | Cycle until `plan mode on` shows | |
+| `/agents` | Lists and manages subagents | Checking which agents are available | Find the three `agentic-sdlc:` agents | |
+| (agent) `agentic-sdlc:plan-reviewer` | Reviews a plan before building | After every plan | "Use agentic-sdlc:plan-reviewer on <plan file>" | |
+
+## 3. Build
+
+| Command | What it does | When to use it | Exercise | Tried |
+|---|---|---|---|---|
+| `/model [model]` | Switches model | Hard reasoning vs. quick edits | Switch to a smaller model for a rename, then back | |
+| `/effort [level]` | Sets reasoning effort | Raise it for design, lower it for routine work | `/effort status` | |
+| `/permissions` | Manages allow, ask and deny rules | Fewer prompts for safe commands; blocking risky ones | Find the `.env` deny rules from `.claude/settings.json` | |
+| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Run it now (no hooks yet), again after step 4 | |
+| `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
+| `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
+| `/mcp` | Manages MCP servers | Adding tools such as a browser | Run it and see which servers are connected | |
+| `claude -w <name>` | Starts a session in a new git worktree | Parallel work without conflicts | (after the first commit) `claude -w try-feature` | |
+
+## 4. Verify and review
+
+| Command | What it does | When to use it | Exercise | Tried |
+|---|---|---|---|---|
+| `/agentic-sdlc:audit [repo]` | Scores a repo against the best practices | Before and after improving a repo | Run it on this repo, then on the saas repo | |
+| (agent) `agentic-sdlc:verifier` | Runs the documented checks, reports with evidence | Before saying "done" | "Use agentic-sdlc:verifier on this repo" | |
+| (agent) `agentic-sdlc:rules-reviewer` | Checks a diff against the repo's written rules | Before committing | Give it `git diff` output of a small change | |
+| `/diff` | Reviews working-tree changes | Before committing | Make a small edit and open it | |
+| `/code-review` | Reviews the diff or a PR for bugs | Before merging | `/code-review low` on a small change | |
+| `/security-review` | Security scan of pending changes | Before publishing | Run it once before the first push | |
+| `/simplify` | Cleanup review that applies fixes | After a feature works | Run it on `audit.py` and read what it proposes | |
+
+## 5. Manage the session
+
+| Command | What it does | When to use it | Exercise | Tried |
+|---|---|---|---|---|
+| `/clear` | Starts an empty conversation | Between unrelated tasks | Clear after finishing one exercise | |
+| `/compact [focus]` | Summarises the conversation to free context | Long sessions | `/compact keep the audit check ids` | |
+| `/rewind` (Esc Esc) | Rewinds code and/or conversation | After a wrong turn | Make an edit, then rewind it | |
+| `/resume`, `claude --continue` | Returns to an earlier session | Picking up yesterday's work | Exit, then `claude --continue` | |
+| `/rename <name>` | Names the session | Finding it again later | `/rename toolkit-step-4` | |
+| `/usage` (`/cost`) | Session cost and plan limits | Watching usage on long runs | Check it after a reviewer run | |
+| `/status` | Version, model, account, setting sources | Debugging which settings apply | Find the "Setting sources" line | |
+
+## 6. Automate and ship
+
+| Command | What it does | When to use it | Exercise | Tried |
+|---|---|---|---|---|
+| `claude -p "<prompt>"` | Headless run that prints and exits | Scripts, batch jobs, fixture runs | `claude -p --plugin-dir plugins/agentic-sdlc "/agentic-sdlc:audit ."` | |
+| `--allowedTools`, `--max-turns`, `--max-budget-usd` | Bound a headless run | Every unattended run | Re-run the above with `--max-turns 5` | |
+| `--plugin-dir <path>` | Loads a plugin folder for one session | Developing a plugin | Already used for every exercise here | |
+| `claude plugin validate --strict <path>` | Validates manifests and components | Before every release | Run it on `.` and on `plugins/agentic-sdlc` | |
+| `claude plugin marketplace add` / `install` | Adds a marketplace, installs a plugin | Using a plugin for real | Step 6 of the build plan | |
+| `/loop [interval] [prompt]` | Repeats a prompt while the session is open | Polling, babysitting a job | `/loop 5m check whether pytest passes` (then stop it) | |
+| `/schedule` | Cloud scheduled routines | Recurring unattended jobs | Read only; not needed here | |
+
+## Agent teams (experimental)
+
+Start a team session with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude --plugin-dir
+plugins/agentic-sdlc` (Git Bash). In PowerShell, set `$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
+first. Teammates show in-process; `/list-agents` shows who can be messaged. This is build
+step 4 (homework 4).

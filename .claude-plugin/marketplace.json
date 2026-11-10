@@ -1,0 +1,16 @@
+{
+  "name": "agentic-sdlc-marketplace",
+  "owner": {
+    "name": "TheodorGit"
+  },
+  "metadata": {
+    "description": "Marketplace for the agentic-sdlc plugin."
+  },
+  "plugins": [
+    {
+      "name": "agentic-sdlc",
+      "source": "./plugins/agentic-sdlc",
+      "description": "Claude Code best practices as working parts for an AI-driven SDLC."
+    }
+  ]
+}

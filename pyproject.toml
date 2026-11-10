@@ -1,0 +1,16 @@
+[project]
+name = "agentic-sdlc-toolkit"
+version = "0.1.0"
+description = "Claude Code plugin: best practices for an AI-driven SDLC"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
