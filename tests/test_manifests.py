@@ -64,6 +64,17 @@ def test_skill_frontmatter():
         assert len(meta["description"]) > 40
 
 
+def test_hooks_json_is_wired_to_tested_scripts():
+    hooks = json.loads((PLUGIN_ROOT / "hooks/hooks.json").read_text(encoding="utf-8"))
+    assert hooks["hooks"], "hooks.json needs the top-level 'hooks' wrapper"
+    results = {r.id: r for r in audit.check_hooks(audit.Repo(ROOT))}
+    assert results["HK-1"].status == audit.PASS, results["HK-1"].detail
+    assert results["HK-2"].status == audit.PASS, results["HK-2"].detail
+    for event, text, base in audit._hook_commands(audit.Repo(ROOT)):
+        for ref in audit.SCRIPT_REF.findall(text):
+            assert audit._resolve_script(audit.Repo(ROOT), base, ref).is_file(), (event, ref)
+
+
 def test_settings_json_is_valid():
     settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
-    assert settings["attribution"] == {"commit": "", "pr": ""}
+    assert "Bash(git commit *)" in settings["permissions"]["ask"]  # a human approves each commit

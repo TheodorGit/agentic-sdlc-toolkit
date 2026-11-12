@@ -14,7 +14,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | With an `AGENTS.md`, import it from `CLAUDE.md` (`@AGENTS.md`) | Claude reads AGENTS.md on its own only when no CLAUDE.md exists | memory | MEM-4, MEM-5 |
 | Keep `CLAUDE.local.md` personal and git-ignored | Personal notes must not reach the repo | memory | MEM-6 |
 | Path-specific rules in `.claude/rules/*.md` with `paths:` frontmatter | Load only when matching files are touched | memory | MEM-7 |
-| Must-always and must-never rules go in hooks or `permissions.deny`, not prose | CLAUDE.md is context, not enforcement | best-practices | SET-3, hooks |
+| Must-always and must-never rules go in hooks or `permissions.deny`, not prose | CLAUDE.md is context, not enforcement | best-practices | SET-3, `commit_rules` hook |
 
 ## Settings and permissions
 
@@ -23,7 +23,6 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Commit `.claude/settings.json` | Team permissions, hooks and env are shared | settings | SET-1 |
 | Keep `.claude/settings.local.json` git-ignored | Personal overrides stay local | settings | SET-2 |
 | Read-deny secrets: `Read(./.env)`, `Read(./.env.*)` | A Read deny also blocks Edit and Write on the path | permissions | SET-3 |
-| Set `attribution.commit` / `attribution.pr` deliberately (`includeCoAuthoredBy` is deprecated) | Commit trailers are a team decision | settings | SET-4 |
 
 ## Subagents
 
@@ -52,7 +51,9 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Reference scripts via `"$CLAUDE_PROJECT_DIR"` or `${CLAUDE_PLUGIN_ROOT}` | Hooks run from varying working directories | hooks | HK-1 |
 | Test every hook script | A broken hook can block every session | hooks-guide | HK-2 |
 | Stop hooks check `stop_hook_active` | Prevents an endless stop loop | hooks | HK-3 |
-| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | planned hooks |
+| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
+| Feed tool-result problems back with PostToolUse `decision: "block"` | Claude fixes them in the same turn | hooks | `lint_on_edit` |
+| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | all three hooks, pipe tests on malformed input |
 | Hooks are best-effort; hard limits go in permissions | A timeout lets the call proceed | hooks | SET-3 |
 
 ## Plugins and marketplaces
@@ -73,8 +74,17 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Plan first (plan mode), review the plan, then build | Cheaper to fix a plan than code | best-practices | `plan-reviewer`, MAN-2 |
 | Give Claude a pass/fail check and ask for the output as evidence | Proof instead of claims | best-practices | `verifier` |
 | Check changes against the written rules before committing | Rules only matter if checked | best-practices | `rules-reviewer` |
+| A rule a script can check gets a test, not just a line in `AGENTS.md` | A reviewer agent can miss what a test never misses | project rule | `tests/test_ascii.py` (Plain ASCII), `AGENTS.md` |
 | `/clear` between unrelated tasks; `/compact <focus>` when long | Context quality | best-practices | manual |
 | Headless runs (`claude -p`) set `--max-turns` / `--max-budget-usd` and limit tools | Bounded unattended work | best-practices | manual |
+
+## Writing (project rules)
+
+| Practice | Why | Source | Enforced by |
+|---|---|---|---|
+| Don't narrate actions; report outcomes, decisions needed and blockers | The diff and tool output already show what was done | project rule | `AGENTS.md`, `rules-reviewer` |
+| Comment only what the code cannot show; nothing self-explanatory | Restated code is noise that goes stale | project rule | `AGENTS.md`, `rules-reviewer` |
+| State what is true now; by default delete removed things with no "deprecated" note or change story, and explain a removal only when a reader would otherwise be confused or add it back | History lives in git; the rare reason that matters belongs in the docs | project rule | `AGENTS.md`, `rules-reviewer` |
 
 ## Agent teams (experimental)
 
@@ -82,8 +92,8 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 |---|---|---|---|
 | Enable with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` only for team sessions | While on, every subagent call launches as a teammate instead | agent-teams | `CLAUDE.md` (not in shared settings) |
 | `teammateMode: "in-process"` where split panes are unavailable (Windows) | Works in any terminal | agent-teams | `.claude/settings.json` |
-| 3-5 teammates; never two on the same file | Avoids conflicting edits | agent-teams | planned team run |
-| Gate `TaskCompleted` / `TeammateIdle` with hooks | Quality gates for teammates | agent-teams | planned `team_gate.py` |
+| 3-5 teammates; never two on the same file | Avoids conflicting edits | agent-teams | file ownership in the team run ([agent-team-run.md](agent-team-run.md)) |
+| Gate `TaskCompleted` / `TeammateIdle` with hooks | Quality gates for teammates | agent-teams | `team_gate.py` (opt-in with `AGENTIC_SDLC_TEAM_GATE=1`) |
 
 ## Security
 

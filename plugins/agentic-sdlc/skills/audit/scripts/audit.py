@@ -219,15 +219,6 @@ def check_settings(repo: Repo) -> list[Result]:
                       PASS if covered else FAIL,
                       "" if covered else 'add "Read(./.env)" and "Read(./.env.*)" to '
                       "permissions.deny", DOCS + "permissions"))
-    attribution = settings.get("attribution")
-    if isinstance(attribution, dict) and {"commit", "pr"} <= attribution.keys():
-        status, detail = PASS, "attribution.commit and attribution.pr set"
-    elif "includeCoAuthoredBy" in settings:
-        status, detail = FAIL, "includeCoAuthoredBy is deprecated; use attribution"
-    else:
-        status, detail = FAIL, "set attribution.commit and attribution.pr deliberately"
-    out.append(Result("SET-4", "Settings", "Commit and PR attribution is set deliberately",
-                      status, detail, src))
     return out
 
 

@@ -1,0 +1,201 @@
+# Hooks spec
+
+The contract for the plugin's hook scripts in `plugins/agentic-sdlc/hooks/`. Scripts and tests are
+built from this file, so a change in behaviour starts here. Source for the hook protocol:
+https://code.claude.com/docs/en/hooks
+
+## Rules for every hook script
+
+- Python standard library only. Invoked as `python "${CLAUDE_PLUGIN_ROOT}/hooks/<name>.py"`.
+- Read the hook input as bytes from `sys.stdin.buffer` and decode it as UTF-8 with
+  `errors="replace"`. Never rely on the console code page.
+- **Fail open, quietly.** Malformed input, a parse error or any unexpected exception exits 0 with
+  a one-line note on stderr starting `<script name>:`. A broken hook must never block work or
+  crash with exit 1. Pipe tests catch the breakage instead.
+- To block, exit 2 with the reason on stderr, or print the decision JSON named below and exit 0.
+  Never both.
+- Messages to the model are short and say how to fix the problem.
+
+## `team_gate.py` (TaskCompleted, no matcher)
+
+Blocks a task from being marked complete until its verification evidence is named in a file.
+
+**Opt-in.** Does nothing (exit 0) unless the environment has `AGENTIC_SDLC_TEAM_GATE=1`.
+`TaskCompleted` fires for every agent's task, team or not, so an always-on gate would block
+ordinary work in any repo that installs the plugin.
+
+**Input fields used:** `task_id`, `task_subject`, `cwd`.
+Project directory: `CLAUDE_PROJECT_DIR` if set, else `cwd`.
+
+**Evidence file:** `<project>/docs/agent-team-run/evidence/task-<task_id>.md`, containing:
+
+```
+Task: <task_subject, exactly>
+Command: <the verification command that was run>
+Exit code: 0
+Output:
+<at least one non-blank line of the command's output>
+```
+
+| Case | Exit | stderr says |
+|---|---|---|
+| `AGENTIC_SDLC_TEAM_GATE` unset or not `1` | 0 | nothing |
+| stdin not JSON, or not an object | 0 | `team_gate.py: ...` note |
+| `task_id` missing or has characters outside `[A-Za-z0-9_-]` | 2 | the id is unsafe for a file name |
+| evidence file missing | 2 | the exact path to write and the required format |
+| `Task:` line missing or not equal to `task_subject` | 2 | the subject it must repeat |
+| `Command:` line missing or empty | 2 | which line is missing |
+| no `Exit code: 0` line | 2 | which line is missing |
+| `Output:` missing or nothing non-blank after it | 2 | which line is missing |
+| all of the above present | 0 | nothing |
+
+The gate checks that evidence is named, not that it is true. Re-running the command is the
+reviewer's and the lead's job.
+
+## `commit_rules.py` (PreToolUse, matcher `Bash|PowerShell`, no `if`)
+
+Blocks `git commit` calls whose message breaks the repo's commit rules, and commit forms that
+would open an editor and hang the session. No `if` filter: the script finds the commit itself, so
+`git -C dir commit` and chained commands are covered.
+
+**Input fields used:** `tool_name`, `tool_input.command`, `cwd`.
+
+### Finding the commit
+
+1. Extract heredoc bodies (`<<EOF`, `<<'EOF'`, `<<"EOF"`, `<<-EOF`) and PowerShell here-strings
+   (`@'...'@`, `@"..."@`). A here-string is replaced by a placeholder token that stands for its
+   text, so `-m @'...'@` reads the here-string as the message.
+2. Split what remains into segments on `;`, `&&`, `||`, `|` and newlines (outside quotes).
+3. Split each segment into words with `shlex` (POSIX mode). The escape character is `\` for the
+   Bash tool and the backtick for the PowerShell tool. A segment is a commit when:
+   - the first word is `git` or `git.exe` (any directory prefix), then
+   - git's global options are skipped: `-C <dir>`, `-c <key=value>`, `--git-dir[=]<d>`,
+     `--work-tree[=]<d>`, `--namespace[=]<n>`, `--no-pager`, `-p`, `--paginate`, `--bare`,
+     `--no-replace-objects`, `--literal-pathspecs`, `--exec-path[=<p>]`, then
+   - the next word is exactly `commit`.
+4. Flags are read only from the words after `commit` in that segment, up to a `--` word (what
+   follows `--` is pathspecs).
+5. An `-m` value of the form `$(cat <<'EOF' ... EOF)` is read as the heredoc's text, which is what
+   the shell would pass.
+
+Anything that cannot be parsed (for example unbalanced quotes) exits 0 with a stderr note: a
+false block is worse than a missed one, because the rules are also in AGENTS.md.
+
+### Commit flags
+
+| Flag | Meaning for the hook |
+|---|---|
+| `-m <msg>`, `-m<msg>`, `--message <msg>`, `--message=<msg>` | message paragraph; repeatable |
+| `-F <file>`, `--file <file>`, `--file=<file>` | message read from the file, relative to the `-C` dir if given, else `cwd`; `-` means the heredoc body |
+| `--trailer <t>`, `--trailer=<t>` | a trailer git appends to the message; checked by the ASCII rule, not the subject rule |
+| `--author`, `--date`, `--cleanup`, `--template`, `--pathspec-from-file`, `-t` | take the next word (or an attached `=value`) as their value, which is never read as a flag |
+| `-u`, `-S` | take only an attached value (`-uno`, `-Skey`); the rest of the word is not read as flags |
+| `-C <commit>`, `--reuse-message[=]` | reuses a message: allowed, nothing to check |
+| `--fixup[=]`, `--squash[=]` | git writes the message: allowed |
+| `--no-edit` | keeps the existing message: allowed (with or without `--amend`) |
+| `-c <commit>`, `--reedit-message[=]` | opens an editor: blocked, "use -m" |
+| `-n`, `--no-verify` | skips hooks: blocked |
+| `-e`, `--edit` | opens an editor: blocked, "use -m" |
+| combined short flags such as `-am`, `-nm`, `-qam` | each letter is read; `m`, `F`, `C`, `c` take the rest of the word or the next word |
+| none of `-m`, `-F`, `-C`, `--fixup`, `--squash`, `--no-edit` | would open an editor: blocked, "use -m" |
+
+### Message rules (checked on the full message: all `-m` paragraphs joined by blank lines)
+
+| Rule | Example that is blocked |
+|---|---|
+| The first paragraph (the subject) is one line | `-m "Add hook\nand tests"` in one `-m` |
+| ASCII only | an em dash, curly quotes |
+| Not empty | `-m ""` |
+
+A body (second and later `-m`) is allowed if it follows the ASCII rule. Trailers such as
+Claude Code's default `Co-Authored-By:` line are allowed.
+
+**Command substitution in the subject.** The text inside `$(...)`, and for the Bash tool inside a
+pair of backticks, is the shell's output, which the hook cannot know. For the subject rule only,
+each such span counts as one word on one line; a newline outside the span still counts. If a span
+is never closed, the subject rule is skipped for that message (a false block is worse than a missed
+one). The ASCII rule always reads the text as written.
+
+**Known limits (not checked).** These need the shell's own quoting rules: a PowerShell `` `n `` in a
+double-quoted `-m` (a newline when it runs, one line to the hook); a Bash `\` + newline line
+continuation inside double quotes (read as a newline, so it blocks); Bash `$'...'` quoting.
+
+### Cases the tests must cover
+
+| Command | Exit |
+|---|---|
+| `ls -la` (not a commit) | 0 |
+| `git status` | 0 |
+| `git commit -m "Add commit rules hook"` | 0 |
+| `git commit -m "Add hook" -m "Body line."` | 0 |
+| `git commit --message="Add hook"` | 0 |
+| `git commit -am "Add hook"` | 0 |
+| `git commit -F msg.txt` with a clean file | 0 |
+| `git commit -F msg.txt` with an em dash in the file | 2 |
+| `git commit -F - <<'EOF'` + clean body + `EOF` | 0 |
+| PowerShell: `git commit -m @'` + newline + `Add hook` + newline + `'@` | 0 |
+| `git commit --fixup HEAD` | 0 |
+| `git commit --amend --no-edit` | 0 |
+| `git commit --no-edit` | 0 |
+| `git commit -C HEAD` | 0 |
+| `git commit -m "Add hook` + newline + `and tests"` (two-line subject) | 2 |
+| `git commit -m "Add hook - with em dash"` using U+2014 | 2 |
+| `git commit -m "Fix" -m "Co-Authored-By: Claude <noreply@anthropic.com>"` | 0 |
+| `git commit --no-verify -m "Fix"` | 2 |
+| `git commit -nm "Fix"` | 2 |
+| `git commit` (no message) | 2, says "use -m" |
+| `git commit --amend` (no message, no `--no-edit`) | 2, says "use -m" |
+| `git commit -c HEAD` | 2, says "use -m" |
+| `git -C some/dir commit -m "Bad - subject"` with U+2014 | 2 |
+| `cd x && git commit -m "Bad - subject"` with U+2014 | 2 |
+| `git add . ; git commit -m "Bad - subject"` with U+2014 | 2 |
+| `grep -rn "git commit" .` | 0 |
+| `echo git commit` | 0 |
+| `git commit-tree HEAD^{tree} -m "x"` | 0 |
+| `git -c user.name=x commit -m "Add hook"` | 0 |
+| `head -n 5 file && git commit -m "Add hook"` | 0 |
+| `git commit -m "$(cat <<'EOF'` + newline + `Add hook` + newline + `EOF` + newline + `)"` | 0 |
+| the same with U+2014 in the heredoc line | 2 |
+| `git commit -m "Add $(echo x) hook"` | 0 |
+| `git commit -m "Add $(echo` + newline + `x) hook"` (newline inside the substitution) | 0 |
+| `git commit -m "Add $(echo x) hook` + newline + `and tests"` (newline outside it) | 2 |
+| Bash: ``git commit -m "Run `make` now"`` | 0 |
+| Bash: ``git commit -m "Run `make` `` + newline + `and tests"` (newline outside the backticks) | 2 |
+| PowerShell: ``git commit -m "Add `"quoted`" hook"`` | 0 |
+| `git commit -m "Fix" --trailer "Reviewed-by: Reviewer <reviewer@example.com>"` | 0 |
+| `git commit -m "Fix" --trailer "Reviewed-by: Reviewer - U+2014 here"` | 2 |
+| `git commit --author "Author <author@example.com>" -m "Fix"` | 0 |
+| `git commit -m "Fix" -- -n` (`-n` is a pathspec after `--`) | 0 |
+| `git commit -m "unbalanced` (shlex error) | 0, stderr note |
+| stdin not JSON | 0, stderr note |
+
+## `lint_on_edit.py` (PostToolUse, matcher `Edit|Write`)
+
+Runs ruff on a Python file right after Claude edits it, and feeds findings back so Claude fixes
+them in the same turn.
+
+**Input fields used:** `tool_input.file_path` (absolute; backslashes on Windows), `cwd`.
+Project directory: `CLAUDE_PROJECT_DIR` if set, else `cwd`.
+
+- Only paths ending in `.py` (case-insensitive). Anything else: exit 0, no output.
+- If the file no longer exists: exit 0, no output.
+- Ruff lookup order: `ruff` on `PATH`, then `<project>/.venv/Scripts/ruff.exe`, then
+  `<project>/.venv/bin/ruff`. None found: exit 0, no output (ruff is optional).
+- Run `ruff check --no-cache --output-format concise <file>` with the project directory as the
+  working directory (so the project's ruff config applies) and a 20 second timeout.
+- Ruff exit 0: exit 0, no output.
+- Ruff exit 1 (findings): print to stdout
+  `{"decision": "block", "reason": "ruff found problems in <file>:\n<output, at most 40 lines>"}`
+  and exit 0. Claude sees the reason next to the edit's result.
+- Timeout or any other ruff failure: exit 0 with a stderr note.
+
+| Case | stdout | Exit |
+|---|---|---|
+| `file_path` ends in `.md` | empty | 0 |
+| `.py` file, no ruff found | empty | 0 |
+| clean `.py` file | empty | 0 |
+| `.py` file with an unused import | block JSON naming `F401` | 0 |
+| stdin not JSON | empty, stderr note | 0 |
+
+Tests make "no ruff found" deterministic by running the hook with an empty `PATH` and a project
+directory that has no `.venv`.

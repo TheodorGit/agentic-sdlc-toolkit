@@ -4,7 +4,6 @@ from conftest import ROOT, audit
 
 GOOD_SETTINGS = {
     "permissions": {"deny": ["Read(./.env)", "Read(./.env.*)"]},
-    "attribution": {"commit": "", "pr": ""},
 }
 REVIEWER = "---\nname: x-reviewer\ndescription: Reviews.\ntools: Read, Grep\nmodel: inherit\n---\n"
 
@@ -61,7 +60,7 @@ def test_settings_checks_pass_with_good_settings(repo):
     repo.json(".claude/settings.json", GOOD_SETTINGS)
     repo.write(".gitignore", ".claude/settings.local.json\n")
     r = repo.results()
-    assert [r[i].status for i in ("SET-1", "SET-2", "SET-3", "SET-4")] == ["pass"] * 4
+    assert [r[i].status for i in ("SET-1", "SET-2", "SET-3")] == ["pass"] * 3
 
 
 def test_env_deny_needs_both_forms(repo):
@@ -69,12 +68,6 @@ def test_env_deny_needs_both_forms(repo):
     assert repo.results()["SET-3"].status == "fail"
     repo.json(".claude/settings.json", {"permissions": {"deny": ["Read(./.env*)"]}})
     assert repo.results()["SET-3"].status == "pass"
-
-
-def test_deprecated_attribution_key_fails(repo):
-    repo.json(".claude/settings.json", {"includeCoAuthoredBy": False})
-    r = repo.results()["SET-4"]
-    assert r.status == "fail" and "deprecated" in r.detail
 
 
 def test_invalid_settings_json_fails(repo):

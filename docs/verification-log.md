@@ -18,11 +18,50 @@ on a subscription login. No API key.
 | 2026-11-10 | `agentic-sdlc:rules-reviewer` | same, given a diff that breaks 3 AGENTS.md rules (non-stdlib import, no hook test, em dash) | VERDICT: VIOLATIONS. All 3 caught, each quoting the rule and line; also noted, outside the rules, that the code posts data to an outside URL | PASS |
 | 2026-11-10 | `agentic-sdlc:verifier` | same, on this repo | RESULT: PASS for ruff, pytest and both validates, but exit codes were "inferred" (it tried to chain `echo $?`) | PASS, improved |
 | 2026-11-10 | `agentic-sdlc:verifier` | re-run after telling it the Bash tool reports non-zero exits | RESULT: PASS, every exit code recorded as 0 with the evidence line | PASS |
+| 2026-11-11 | Plugin manifests with `hooks/hooks.json` (TaskCompleted only) | `claude plugin validate --strict .` and `... plugins/agentic-sdlc` | Both passed; a plugin may register `TaskCompleted`, so the settings.json fallback is not needed. Same non-blocking icon warning | PASS |
+| 2026-11-11 | `audit` script on this repo | `audit.py . --min-score 100` | 23/23 (100%); HK-1 and HK-2 now apply and pass (1 script reference, tested) | PASS |
+| 2026-11-11 | `team_gate.py` headless probe | `AGENTIC_SDLC_TEAM_GATE=1 claude -p --max-turns 5 --disallowedTools Write,Edit --plugin-dir plugins/agentic-sdlc "Create a task named gate-probe, then mark it completed ..."` | Not runnable: `claude -p` has no TaskCreate/TaskUpdate tools ("No matching deferred tools found"), so no task existed to gate. No files written. Pre-agreed fallback: the live gate proof moves into the team session | N/A, moved |
+| 2026-11-11 | Team session, first launch | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 AGENTIC_SDLC_TEAM_GATE=1 claude --plugin-dir ... --permission-mode auto` | Lead stopped before Block 2: no TaskCreate/TaskUpdate/TaskList/TaskGet. Cause (tools-reference docs): the Task tools ship by default only on Opus 4.7, Sonnet 4.6, Haiku 4.5 and earlier; newer models need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`, and teammates do not inherit shell-exported env vars, so it goes in `--settings` `env`. Nothing was changed | FAIL, relaunch |
+| 2026-11-11 | Team session, relaunch | `claude --plugin-dir ... --settings <env: teams, todo tools, gate>`, auto mode | Task tools present; `env` confirmed all three vars | PASS |
+| 2026-11-11 | `team_gate` (lead's task) | TaskUpdate `gate-probe` (#1) to completed, no evidence; then again with evidence | First blocked, naming `docs/agent-team-run/evidence/task-1.md` and the format, task stayed `pending`; second passed | PASS |
+| 2026-11-11 | `team_gate` (teammates' tasks) | completions of #2 (hook-author) and #6 (reviewer) before their evidence existed | Blocked each time with the evidence path. Also fires when a teammate goes idle holding an in_progress task, so it re-blocked #2 five times and #6 twice (finding in `agent-team-run.md`) | PASS, finding |
+| 2026-11-11 | `rules-reviewer` as a teammate | asked to create a file in the scratch repo | Could not: no write tool (it does get the team's task tools). File absent | PASS |
+| 2026-11-11 | `rules-reviewer` on the hooks (T5) | review of `commit_rules.py`, `lint_on_edit.py`, `tests/test_hooks.py` | COMPLIANT WITH NOTES, 14 rules, 2 Minor (fixed 2026-11-12) | PASS |
+| 2026-11-11 | Auto mode, teammate Write of `commit_rules.py` | hook-author Write, then one retry with an exact-path allow rule | Refused twice: classifier gave "no verdict". Same text wrote fine under acceptEdits via a fresh teammate | FAIL, worked around |
+| 2026-11-11 | `commit_rules` live | `git -C <scratch> commit --allow-empty -m "Bad <U+2014> subject"` via Bash and PowerShell, by the lead and by test-author | All 4 blocked with the ASCII message; clean `-m` committed in the scratch repo for both; toolkit repo untouched | PASS |
+| 2026-11-11 | `lint_on_edit` live | Write `<scratch>/lint_probe.py` = `import os`, by the lead and by test-author | Both got ruff feedback naming F401 after the write | PASS |
+| 2026-11-12 | Plugin hooks listed | session started outside the repo without `--plugin-dir`, `/reload-plugins` | 0 plugins, 0 hooks: wrong session. Re-run in a session started in the repo with `--plugin-dir`: `/hooks` lists commit_rules, lint_on_edit, team_gate | FAIL, fixed |
+| 2026-11-12 | `lint_on_edit` live, main session | multi-step Edit of `commit_rules.py` | Fed back `F821 Undefined name` between two edits; next edit resolved it | PASS |
+| 2026-11-12 | `commit_rules` T5 fixes | `pytest tests` | Subject rule now ignores only the text inside `$(...)` / Bash backticks; `--trailer` read and held to ASCII. 115 passed | PASS |
+| 2026-11-12 | `audit` script on this repo | `audit.py . --min-score 100` | 22/22 (100%) | PASS |
+| 2026-11-12 | `commit_rules` and the commit `ask` rule, real commit | `git add -A && git commit -m "Add guard hooks built by an agent team under a TaskCompleted gate"` in the toolkit repo | Asked the owner first, then commit_rules allowed the ASCII subject; commit `229c409` | PASS |
 
 ## Unit tests
 
 `pytest`: 36 passed (the audit checks each have a passing and a failing repo; manifests and
 component frontmatter are checked without the CLI). `ruff check .`: clean.
+
+2026-11-11, after the gate: `pytest` 56 passed (adds 19 `team_gate.py` pipe tests and the
+hooks.json wiring check). `ruff check .` clean.
+
+2026-11-12, after the team and the T5 fixes: `pytest` 115 passed (adds 60 `test_hooks.py` pipe
+tests). `ruff check .` clean.
+
+2026-11-12, `tests/test_ascii.py` added: it failed on `tests/test_team_gate.py:105` (non-ASCII
+test subject), then passed once that line was written with `\u` escapes. `pytest` 117 passed.
+
+## File hashes taken before the agent team (step 4)
+
+The team must not change these. Re-checked 2026-11-12 with `sha256sum`: `team_gate.py` and
+`tests/test_team_gate.py` unchanged; `hooks.json` changed only by T6 (now `10D82451...AAAA2`).
+After the team, the owner approved one change to `tests/test_team_gate.py`: the non-ASCII test
+subject on line 105 became English words written as `\u` escapes (now `0F280A0D...311BB0C`).
+
+| File | SHA-256 |
+|---|---|
+| `plugins/agentic-sdlc/hooks/team_gate.py` | `70A1CF67B45E7D489A3680546F0CD1F2610D2B98AD34794D413FD1EF0AB29759` |
+| `tests/test_team_gate.py` | `CE2002C110FA7FE31BC1616B503807CB3584D9383DDA8AF2172375BDA0303D44` |
+| `plugins/agentic-sdlc/hooks/hooks.json` (before T6 wiring) | `9380714EF591616A015D6127ACFF7DD2469BEA27BBA271AD1615D6CE195E31AE` |
 
 ## Baselines for the later plan (read-only, nothing changed)
 

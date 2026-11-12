@@ -17,9 +17,15 @@ writes down.
 | `agentic-sdlc:rules-reviewer` | agent | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
 | `agentic-sdlc:verifier` | agent | Runs the repo's documented checks and reports pass or fail with the output as evidence |
 | `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |
+| `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
+| `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
+| `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |
 
-Planned next: `spec`, `ship`, `triage-failures` and `bug-hunt` skills; commit-rule, lint
-and team-gate hooks; templates for `CLAUDE.md`, `AGENTS.md` and settings.
+The hooks were built by an agent team under that gate; see
+[docs/agent-team-run.md](docs/agent-team-run.md).
+
+Planned next: `spec`, `ship`, `triage-failures` and `bug-hunt` skills; templates for
+`CLAUDE.md`, `AGENTS.md` and settings.
 
 ## Install
 

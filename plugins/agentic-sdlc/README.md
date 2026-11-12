@@ -8,6 +8,9 @@ Claude Code best practices as working parts for an AI-driven software lifecycle.
 | `agentic-sdlc:rules-reviewer` (agent) | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/`. Read-only. Pass it the diff. |
 | `agentic-sdlc:verifier` (agent) | Runs the repo's documented checks and reports pass or fail with the command output as evidence. Never edits. |
 | `/agentic-sdlc:audit [repo]` (skill) | Scores a repository against the Claude Code best-practice checklist and lists the gaps, most damaging first. |
+| `commit_rules` (PreToolUse hook, Bash and PowerShell) | Blocks a `git commit` whose message has a multi-line subject or non-ASCII text, and commit forms that skip hooks (`--no-verify`) or would open an editor and hang the session. |
+| `lint_on_edit` (PostToolUse hook, Edit and Write) | Runs `ruff check` on a `.py` file right after it is edited and feeds findings back so they are fixed in the same turn. Silent if ruff is not installed. |
+| `team_gate` (TaskCompleted hook) | For agent teams: refuses to mark a task complete until `docs/agent-team-run/evidence/task-<id>.md` names the command, exit code and output that prove it. **Off unless `AGENTIC_SDLC_TEAM_GATE=1`.** |
 
 Install:
 
@@ -16,5 +19,6 @@ claude plugin marketplace add TheodorGit/agentic-sdlc-toolkit
 claude plugin install agentic-sdlc@agentic-sdlc-marketplace
 ```
 
-The audit script needs Python 3.11+ and nothing else. Source, docs and the full checklist:
+The audit script and the hooks need Python 3.11+ and nothing else. The hooks run as `python`; where
+only `python3` is on `PATH` they do not run (Claude Code reports the hook error and carries on). Source, docs and the full checklist:
 https://github.com/TheodorGit/agentic-sdlc-toolkit
