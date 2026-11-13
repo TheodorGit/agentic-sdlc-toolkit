@@ -34,7 +34,10 @@ on a subscription login. No API key.
 | 2026-11-12 | `lint_on_edit` live, main session | multi-step Edit of `commit_rules.py` | Fed back `F821 Undefined name` between two edits; next edit resolved it | PASS |
 | 2026-11-12 | `commit_rules` T5 fixes | `pytest tests` | Subject rule now ignores only the text inside `$(...)` / Bash backticks; `--trailer` read and held to ASCII. 115 passed | PASS |
 | 2026-11-12 | `audit` script on this repo | `audit.py . --min-score 100` | 22/22 (100%) | PASS |
-| 2026-11-12 | `commit_rules` and the commit `ask` rule, real commit | `git add -A && git commit -m "Add guard hooks built by an agent team under a TaskCompleted gate"` in the toolkit repo | Asked the owner first, then commit_rules allowed the ASCII subject; commit `229c409` | PASS |
+| 2026-11-12 | `commit_rules` and the commit `ask` rule, real commit | `git add -A && git commit -m "Add guard hooks built by an agent team under a TaskCompleted gate"` in the toolkit repo | Asked the owner first, then commit_rules allowed the ASCII subject | PASS |
+| 2026-11-12 | `commit_rules`, allowed amend form | `git commit --amend --no-edit` to add the row above to the same commit | Asked the owner first, then commit_rules allowed it (no message source needed with `--no-edit`); reflog shows `commit (amend)` | PASS |
+| 2026-11-13 | Plugin manifests, 0.2.0 with all three hooks wired | `claude plugin validate --strict .` and `... plugins/agentic-sdlc` | Both passed, exit 0. Same non-blocking icon warning | PASS |
+| 2026-11-13 | `commit_rules` live, T5 fixes | `git -C <scratch> commit --allow-empty` via Bash with: (a) `-m "Fix" --trailer "Reviewed-by: Reviewer <U+2014> here"`; (b) `-m "Add $(echo x) hook<newline>and tests"`; (c) `-m "Add $(echo<newline>x) hook" --trailer "Reviewed-by: Reviewer <reviewer@example.com>"` | (a) blocked, ASCII rule names U+2014 in the trailer; (b) blocked, subject must be one line; (c) committed in the scratch repo with the trailer | PASS |
 
 ## Unit tests
 
