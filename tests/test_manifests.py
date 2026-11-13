@@ -75,6 +75,23 @@ def test_hooks_json_is_wired_to_tested_scripts():
             assert audit._resolve_script(audit.Repo(ROOT), base, ref).is_file(), (event, ref)
 
 
+PUSH_FORMS = ("git push", "git push *", "git -C * push", "git -C * push *")
+
+
 def test_settings_json_is_valid():
     settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
     assert "Bash(git commit *)" in settings["permissions"]["ask"]  # a human approves each commit
+
+
+def test_every_push_form_asks_first():
+    settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+    ask = settings["permissions"]["ask"]
+    missing = [f"{tool}({form})" for tool in ("Bash", "PowerShell") for form in PUSH_FORMS
+               if f"{tool}({form})" not in ask]
+    assert not missing, f"push must ask first; missing ask rules: {missing}"
+
+
+def test_ship_skill_is_human_triggered_only():
+    text = (PLUGIN_ROOT / "skills/ship/SKILL.md").read_text(encoding="utf-8")
+    meta = audit.parse_frontmatter(text)
+    assert meta["disable-model-invocation"] is True  # it commits, so only a person starts it

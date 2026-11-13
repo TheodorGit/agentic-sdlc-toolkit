@@ -1,17 +1,25 @@
-{
-  "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "permissions": {
-    "deny": ["Read(./.env)", "Read(./.env.*)"],
-    "ask": [
-      "Bash(git commit *)",
-      "Bash(git -C * commit *)",
-      "PowerShell(git commit *)",
-      "PowerShell(git -C * commit *)"
-    ]
-  },
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  },
-  "teammateMode": "in-process"
-}
+  {
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "permissions": {
+      "deny": ["Read(./.env)", "Read(./.env.*)"],
+      "ask": [
+        "Bash(git commit *)",
+        "Bash(git -C * commit *)",
+        "PowerShell(git commit *)",
+        "PowerShell(git -C * commit *)",
+        "Bash(git push)",
+        "Bash(git push *)",
+        "Bash(git -C * push)",
+        "Bash(git -C * push *)",
+        "PowerShell(git push)",
+        "PowerShell(git push *)",
+        "PowerShell(git -C * push)",
+        "PowerShell(git -C * push *)"
+      ]
+    },
+    "attribution": {
+      "commit": "",
+      "pr": ""
+    },
+    "teammateMode": "in-process"
+  }
