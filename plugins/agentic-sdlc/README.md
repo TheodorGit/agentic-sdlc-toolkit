@@ -8,6 +8,8 @@ Claude Code best practices as working parts for an AI-driven software lifecycle.
 | `agentic-sdlc:rules-reviewer` (agent) | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/`. Read-only. Pass it the diff. |
 | `agentic-sdlc:verifier` (agent) | Runs the repo's documented checks and reports pass or fail with the command output as evidence. Never edits. |
 | `/agentic-sdlc:audit [repo]` (skill) | Scores a repository against the Claude Code best-practice checklist and lists the gaps, most damaging first. |
+| `/agentic-sdlc:spec [topic]` (skill) | Asks the questions that frame the work, drafts the details for review, and writes `docs/spec/SPEC.md` with checkable acceptance criteria, labelled assumptions and open questions. Never overwrites a file. |
+| `/agentic-sdlc:ship [summary]` (skill) | Runs the repo's checks and the rules review, shows the exact files and message, and commits only after a human approves. Never pushes. Human-triggered only. |
 | `commit_rules` (PreToolUse hook, Bash and PowerShell) | Blocks a `git commit` whose message has a multi-line subject or non-ASCII text, and commit forms that skip hooks (`--no-verify`) or would open an editor and hang the session. |
 | `lint_on_edit` (PostToolUse hook, Edit and Write) | Runs `ruff check` on a `.py` file right after it is edited and feeds findings back so they are fixed in the same turn. Silent if ruff is not installed. |
 | `team_gate` (TaskCompleted hook) | For agent teams: refuses to mark a task complete until `docs/agent-team-run/evidence/task-<id>.md` names the command, exit code and output that prove it. **Off unless `AGENTIC_SDLC_TEAM_GATE=1`.** |
