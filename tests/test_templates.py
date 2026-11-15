@@ -46,6 +46,16 @@ def test_set_up_repo_passes_memory_and_settings_checks(repo):
     assert not failing, failing
 
 
+def test_settings_template_denies_secrets_but_not_the_example():
+    from conftest import audit
+
+    deny = json.loads((TEMPLATES / "claude/settings.json.template").read_text(
+        encoding="utf-8"))["permissions"]["deny"]
+    for secret in (".env", ".env.local", ".env.production.local", ".env.production"):
+        assert audit._deny_covers(deny, secret), secret
+    assert not audit._deny_covers(deny, ".env.example")
+
+
 def test_settings_template_asks_before_commit_and_every_push_form():
     settings = json.loads((TEMPLATES / "claude/settings.json.template").read_text(encoding="utf-8"))
     ask = settings["permissions"]["ask"]

@@ -109,7 +109,9 @@ class Repo:
                               capture_output=True, text=True)
 
     def ignored(self, rel: str) -> bool:
-        return self._git("check-ignore", "-q", rel).returncode == 0
+        # Only the repo's own ignore rules protect every clone; the user's global excludes
+        # file (default ~/.config/git/ignore) exists on this machine alone.
+        return self._git("-c", "core.excludesFile=", "check-ignore", "-q", rel).returncode == 0
 
     def tracked(self, rel: str) -> bool:
         return self._git("ls-files", "--error-unmatch", rel).returncode == 0
@@ -224,10 +226,11 @@ def check_settings(repo: Repo) -> list[Result]:
                           "" if ok else "personal overrides could be committed", src))
     deny = settings.get("permissions", {}).get("deny", [])
     covered = _deny_covers(deny, ".env") and _deny_covers(deny, ".env.local")
-    out.append(Result("SET-3", "Settings", "Secrets are read-denied (.env and .env.*)",
+    out.append(Result("SET-3", "Settings", "Secrets are read-denied (.env and .env.local)",
                       PASS if covered else FAIL,
-                      "" if covered else 'add "Read(./.env)" and "Read(./.env.*)" to '
-                      "permissions.deny", DOCS + "permissions"))
+                      "" if covered else 'add "Read(./.env)", "Read(./.env.local)" and the other '
+                      "secret .env files to permissions.deny (not .env.example, which is "
+                      "shared)", DOCS + "permissions"))
     return out
 
 

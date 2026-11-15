@@ -49,6 +49,22 @@ def test_claude_local_md_must_be_ignored(repo):
     assert repo.results()["MEM-6"].status == "pass"
 
 
+def test_only_the_repos_own_ignore_rules_count(repo, tmp_path_factory, monkeypatch):
+    home = tmp_path_factory.mktemp("home")
+    (home / "git").mkdir()
+    (home / "git" / "ignore").write_text("CLAUDE.local.md\n**/.claude/settings.local.json\n",
+                                         encoding="utf-8")
+    (home / "gitconfig").write_text("", encoding="utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(home))  # git's default global excludes path
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(home / "gitconfig"))
+    repo.json(".claude/settings.json", GOOD_SETTINGS)
+    r = repo.results()
+    assert (r["MEM-6"].status, r["SET-2"].status) == ("fail", "fail")
+    repo.write(".gitignore", "CLAUDE.local.md\n.claude/settings.local.json\n")
+    r = repo.results()
+    assert (r["MEM-6"].status, r["SET-2"].status) == ("pass", "pass")
+
+
 def test_rules_with_frontmatter_need_paths(repo):
     repo.write(".claude/rules/api.md", "---\ndescription: api\n---\nrule\n")
     assert repo.results()["MEM-7"].status == "fail"

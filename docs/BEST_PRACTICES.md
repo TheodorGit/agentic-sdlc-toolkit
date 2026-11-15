@@ -22,7 +22,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 |---|---|---|---|
 | Commit `.claude/settings.json` | Team permissions, hooks and env are shared | settings | SET-1 |
 | Keep `.claude/settings.local.json` git-ignored | Personal overrides stay local | settings | SET-2 |
-| Read-deny secrets: `Read(./.env)`, `Read(./.env.*)` | A Read deny also blocks Edit and Write on the path | permissions | SET-3 |
+| Read-deny the secret files by name (`.env`, `.env.local`, `.env.*.local`, `.env.production`, ...), not `.env.*` | A Read deny also blocks Edit and Write, so `.env.*` would also lock out the shared `.env.example` | permissions | SET-3, `templates/claude/settings.json.template` |
 | `ask` rules on `git commit` and every `git push` form (bare and `-C`, Bash and PowerShell) | Claude Code asks before the commit or push whatever the prompt says | permissions | `tests/test_manifests.py`, `tests/test_templates.py` |
 | Start a repo from templates that already pass these checks | Setup gaps are fixed by copying, not by writing from memory | project rule | `templates/` (`tests/test_templates.py`), pointed to by `/agentic-sdlc:audit` |
 
