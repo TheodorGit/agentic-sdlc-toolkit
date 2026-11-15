@@ -28,9 +28,6 @@ writes down.
 The hooks were built by an agent team under that gate; see
 [docs/agent-team-run.md](docs/agent-team-run.md).
 
-Planned next: a showcase app that runs the whole lifecycle with the plugin installed, then
-a `bug-hunt` skill that drives the app and annotates its screenshots.
-
 ## Install
 
 ```
