@@ -28,3 +28,4 @@ allure-results/
 .vscode/
 .DS_Store
 Thumbs.db
+*.stackdump
