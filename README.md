@@ -34,7 +34,7 @@ a `bug-hunt` skill that drives the app and annotates its screenshots.
 ## Install
 
 ```
-claude plugin marketplace add <path-or-github-url-of-this-repo>
+claude plugin marketplace add TheodorGit/agentic-sdlc-toolkit
 claude plugin install agentic-sdlc@agentic-sdlc-marketplace
 ```
 
