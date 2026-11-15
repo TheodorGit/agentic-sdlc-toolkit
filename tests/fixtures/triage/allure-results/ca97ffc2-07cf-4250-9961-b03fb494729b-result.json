@@ -1,0 +1,48 @@
+{
+ "name": "test_pays_by_card",
+ "status": "broken",
+ "statusDetails": {
+  "message": "ConnectionRefusedError: [Errno 111] Connection refused",
+  "trace": "@pytest.fixture\n    def payment_api():\n>       raise ConnectionRefusedError(111, \"Connection refused\")\nE       ConnectionRefusedError: [Errno 111] Connection refused\n\ntests\\test_shop.py:13: ConnectionRefusedError"
+ },
+ "start": 1794680007296,
+ "stop": 1794680007296,
+ "uuid": "a883a72f-e0bb-4c4b-b96c-ca11d1506e23",
+ "historyId": "e2404a47deb6b2d5f8429bc292dc5aed",
+ "testCaseId": "e2404a47deb6b2d5f8429bc292dc5aed",
+ "fullName": "tests.test_shop#test_pays_by_card",
+ "labels": [
+  {
+   "name": "parentSuite",
+   "value": "tests"
+  },
+  {
+   "name": "suite",
+   "value": "test_shop"
+  },
+  {
+   "name": "host",
+   "value": "build-host"
+  },
+  {
+   "name": "thread",
+   "value": "21472-MainThread"
+  },
+  {
+   "name": "framework",
+   "value": "pytest"
+  },
+  {
+   "name": "language",
+   "value": "cpython3"
+  },
+  {
+   "name": "package",
+   "value": "tests.test_shop"
+  }
+ ],
+ "titlePath": [
+  "tests",
+  "test_shop.py"
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "name": "test_reads_the_order",
+ "status": "broken",
+ "statusDetails": {
+  "message": "KeyError: 'total'",
+  "trace": "def test_reads_the_order():\n>       assert {\"sum\": 12}[\"total\"] == 12\n               ^^^^^^^^^^^^^^^^^^^^\nE       KeyError: 'total'\n\ntests\\test_shop.py:26: KeyError"
+ },
+ "start": 1794680007291,
+ "stop": 1794680007291,
+ "uuid": "4346f437-8c89-4d1f-a5a7-de9f3b2759c4",
+ "historyId": "4e3b336bd658e56e824a52ee09605e2b",
+ "testCaseId": "4e3b336bd658e56e824a52ee09605e2b",
+ "fullName": "tests.test_shop#test_reads_the_order",
+ "labels": [
+  {
+   "name": "parentSuite",
+   "value": "tests"
+  },
+  {
+   "name": "suite",
+   "value": "test_shop"
+  },
+  {
+   "name": "host",
+   "value": "build-host"
+  },
+  {
+   "name": "thread",
+   "value": "21472-MainThread"
+  },
+  {
+   "name": "framework",
+   "value": "pytest"
+  },
+  {
+   "name": "language",
+   "value": "cpython3"
+  },
+  {
+   "name": "package",
+   "value": "tests.test_shop"
+  }
+ ],
+ "titlePath": [
+  "tests",
+  "test_shop.py"
+ ]
+}

@@ -1,0 +1,65 @@
+<testsuites id="" name="" tests="4" failures="3" skipped="0" errors="0" time="42.5">
+<testsuite name="cart.spec.ts" timestamp="2026-11-14T10:05:00.000Z" hostname="chromium" tests="2" failures="1" skipped="0" time="12.1" errors="0">
+<testcase name="cart &#8250; shows the total" classname="cart.spec.ts" time="5.3">
+<failure message="cart.spec.ts:12:7 shows the total" type="FAILURE">
+<![CDATA[  [chromium] › cart.spec.ts:12:7 › cart › shows the total ──────────────────────
+
+    Error: Timed out 5000ms waiting for expect(locator).toHaveText(expected)
+
+    Locator: getByTestId('total')
+    Expected string: "$42.00"
+    Received string: "$40.00"
+    Call log:
+      - expect.toHaveText with timeout 5000ms
+      - waiting for getByTestId('total')
+        9 × locator resolved to <span data-testid="total">$40.00</span>
+
+      10 |   await page.goto('/cart');
+    > 12 |   await expect(page.getByTestId('total')).toHaveText('$42.00');
+         |                                           ^
+        at /home/ci/app/tests/cart.spec.ts:12:47
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/cart-shows-the-total-chromium/test-failed-1.png]]
+
+[[ATTACHMENT|test-results/cart-shows-the-total-chromium/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="cart &#8250; adds an item" classname="cart.spec.ts" time="6.8">
+</testcase>
+</testsuite>
+<testsuite name="checkout.spec.ts" timestamp="2026-11-14T10:05:12.000Z" hostname="chromium" tests="2" failures="2" skipped="0" time="30.4" errors="0">
+<testcase name="checkout &#8250; pays by card" classname="checkout.spec.ts" time="15.2">
+<failure message="checkout.spec.ts:8:7 pays by card" type="FAILURE">
+<![CDATA[  [chromium] › checkout.spec.ts:8:7 › checkout › pays by card ─────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Pay' })
+
+      at /home/ci/app/tests/checkout.spec.ts:9:52
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/checkout-pays-by-card-chromium/test-failed-1.png]]
+]]>
+</system-out>
+</testcase>
+<testcase name="checkout &#8250; pays by invoice" classname="checkout.spec.ts" time="15.2">
+<failure message="checkout.spec.ts:15:7 pays by invoice" type="FAILURE">
+<![CDATA[  [chromium] › checkout.spec.ts:15:7 › checkout › pays by invoice ─────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Pay' })
+
+      at /home/ci/app/tests/checkout.spec.ts:16:52
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

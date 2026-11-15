@@ -102,6 +102,7 @@ class Repo:
         self.is_git = self._git("rev-parse", "--is-inside-work-tree").stdout.strip() == "true"
         self.plugin_roots = [p.parent.parent for p in self.files("**/.claude-plugin/plugin.json")]
         self.marketplace = self.root / ".claude-plugin" / "marketplace.json"
+        self._test_text: str | None = None
 
     def _git(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(self.root), *args],
@@ -125,6 +126,14 @@ class Repo:
 
     def json(self, rel: str):
         return json.loads(self.text(rel))
+
+
+def _has_test(repo: Repo, stem: str) -> bool:
+    """True if any test_*.py file in the repo mentions the script's file stem."""
+    if repo._test_text is None:
+        repo._test_text = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
+                                    for p in repo.files("**/test_*.py"))
+    return stem in repo._test_text
 
 
 def _committable(repo: Repo, rel: str) -> tuple[str, str]:
@@ -277,7 +286,7 @@ def check_skills(repo: Repo) -> list[Result]:
     dirs = _skill_dirs(repo)
     if not dirs:
         return []
-    named, long_desc, long_file, unreferenced = [], [], [], []
+    named, long_desc, long_file, unreferenced, py_scripts = [], [], [], [], []
     for skill in dirs:
         text = (skill / "SKILL.md").read_text(encoding="utf-8")
         meta = parse_frontmatter(text) or {}
@@ -293,11 +302,20 @@ def check_skills(repo: Repo) -> list[Result]:
         if scripts.is_dir():
             unreferenced += [repo.rel(f) for f in sorted(scripts.iterdir())
                              if f.is_file() and f.name not in text]
+            py_scripts += sorted(f for f in scripts.glob("*.py") if f.is_file())
 
     def result(rid: str, title: str, bad: list[str], hint: str) -> Result:
         return Result(rid, "Skills", title, FAIL if bad else PASS,
                       f"{hint}: {', '.join(bad)}" if bad else f"{len(dirs)} skill(s)", src)
 
+    out = []
+    if py_scripts:
+        untested = [repo.rel(f) for f in py_scripts if not _has_test(repo, f.stem)]
+        out.append(Result(
+            "SKL-5", "Skills", "Every Python skill script has tests", FAIL if untested else PASS,
+            ("no test mentions: " + ", ".join(untested) if untested
+             else f"{len(py_scripts)} .py script(s)") + "; non-Python scripts are not checked",
+            src))
     return [
         result("SKL-1", "Every skill has a description and a name matching its folder",
                named, "fix"),
@@ -307,6 +325,7 @@ def check_skills(repo: Repo) -> list[Result]:
                "move detail into reference files"),
         result("SKL-4", "Bundled scripts are referenced from SKILL.md", unreferenced,
                "not mentioned in SKILL.md"),
+        *out,
     ]
 
 
@@ -354,12 +373,10 @@ def check_hooks(repo: Repo) -> list[Result]:
         return []
     unanchored = sorted({ref for _, ref, _ in refs
                          if "CLAUDE_PROJECT_DIR" not in ref and "CLAUDE_PLUGIN_ROOT" not in ref})
-    test_text = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
-                          for p in repo.files("**/test_*.py"))
     untested, loop_risk = [], []
     for event, ref, base in refs:
         script = _resolve_script(repo, base, ref)
-        if script.stem not in test_text:
+        if not _has_test(repo, script.stem):
             untested.append(script.name)
         if event in ("Stop", "SubagentStop") and script.is_file():
             if "stop_hook_active" not in script.read_text(encoding="utf-8", errors="ignore"):

@@ -122,6 +122,25 @@ def test_skill_checks(repo):
     assert r["SKL-4"].status == "pass"
 
 
+def test_skill_python_scripts_need_tests(repo):
+    repo.write(".claude/skills/s/SKILL.md",
+               "---\nname: s\ndescription: Does s.\n---\nRun scripts/run.py and scripts/b.js\n")
+    repo.write(".claude/skills/s/scripts/run.py", "")
+    repo.write(".claude/skills/s/scripts/b.js", "")
+    r = repo.results()["SKL-5"]
+    assert r.status == "fail" and "scripts/run.py" in r.detail and "b.js" not in r.detail
+    assert "non-Python scripts are not checked" in r.detail
+    repo.write("tests/test_run.py", "# covers run.py\n")
+    r = repo.results()["SKL-5"]
+    assert r.status == "pass" and r.detail.startswith("1 .py script(s)")
+
+
+def test_skill_without_python_scripts_has_no_skl5(repo):
+    repo.write(".claude/skills/s/SKILL.md", "---\nname: s\ndescription: S.\n---\nscripts/b.js\n")
+    repo.write(".claude/skills/s/scripts/b.js", "")
+    assert "SKL-5" not in repo.results()
+
+
 def test_skill_description_limit(repo):
     repo.write(".claude/skills/s/SKILL.md", f"---\ndescription: {'x' * 1537}\n---\n")
     assert repo.results()["SKL-2"].status == "fail"

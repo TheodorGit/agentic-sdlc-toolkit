@@ -14,7 +14,8 @@ AGENT_FIELDS = {"name", "description", "tools", "disallowedTools", "model", "per
                 "maxTurns", "skills", "mcpServers", "hooks", "memory", "effort", "isolation",
                 "omitClaudeMd", "background", "color", "initialPrompt"}
 SKILL_FIELDS = {"name", "description", "when_to_use", "disable-model-invocation",
-                "user-invocable", "allowed-tools", "context", "agent", "model", "paths",
+                "user-invocable", "allowed-tools", "disallowed-tools", "context", "agent",
+                "model", "paths",
                 "argument-hint", "license", "compatibility", "metadata"}
 
 
@@ -95,3 +96,13 @@ def test_ship_skill_is_human_triggered_only():
     text = (PLUGIN_ROOT / "skills/ship/SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)
     assert meta["disable-model-invocation"] is True  # it commits, so only a person starts it
+
+
+def test_triage_skill_only_runs_its_own_script():
+    text = (PLUGIN_ROOT / "skills/triage-failures/SKILL.md").read_text(encoding="utf-8")
+    meta = audit.parse_frontmatter(text)
+    allowed, disallowed = str(meta["allowed-tools"]), str(meta["disallowed-tools"])
+    assert {"Edit", "NotebookEdit"} <= {t.strip() for t in disallowed.split(",")}
+    assert "Write" not in allowed and "Bash(python *)" not in allowed
+    # The live probe: only the quoted form matches the quoted command SKILL.md shows.
+    assert 'Bash(python "${CLAUDE_SKILL_DIR}/scripts/triage.py" *)' in allowed

@@ -1,0 +1,48 @@
+{
+ "name": "test_rounds_tax",
+ "status": "skipped",
+ "statusDetails": {
+  "message": "XFAIL known rounding bug\n\nAssertionError: assert 2.67 == 2.68\n +  where 2.67 = round(2.675, 2)",
+  "trace": "@pytest.mark.xfail(reason=\"known rounding bug\")\n    def test_rounds_tax():\n>       assert round(2.675, 2) == 2.68\nE       assert 2.67 == 2.68\nE        +  where 2.67 = round(2.675, 2)\n\ntests\\test_shop.py:35: AssertionError"
+ },
+ "start": 1794680007304,
+ "stop": 1794680007305,
+ "uuid": "518ca783-4e18-4db9-9fae-acf92cffcf54",
+ "historyId": "f15f420c8eb9999772c34394c060fbd0",
+ "testCaseId": "f15f420c8eb9999772c34394c060fbd0",
+ "fullName": "tests.test_shop#test_rounds_tax",
+ "labels": [
+  {
+   "name": "parentSuite",
+   "value": "tests"
+  },
+  {
+   "name": "suite",
+   "value": "test_shop"
+  },
+  {
+   "name": "host",
+   "value": "build-host"
+  },
+  {
+   "name": "thread",
+   "value": "21472-MainThread"
+  },
+  {
+   "name": "framework",
+   "value": "pytest"
+  },
+  {
+   "name": "language",
+   "value": "cpython3"
+  },
+  {
+   "name": "package",
+   "value": "tests.test_shop"
+  }
+ ],
+ "titlePath": [
+  "tests",
+  "test_shop.py"
+ ]
+}

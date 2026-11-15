@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="4" skipped="1" tests="7" time="31.204" timestamp="2026-11-14T10:00:00.000000+00:00" hostname="build-host"><testcase classname="tests.test_cart" name="test_total_for_three_items" time="0.004"><failure message="assert 3 == 5">def test_total_for_three_items():
+        cart = Cart([1, 1, 1])
+&gt;       assert cart.count() == 5
+E       assert 3 == 5
+E        +  where 3 = &lt;bound method Cart.count of &lt;cart.Cart object at 0x7f3a2b1c9d50&gt;&gt;()
+
+tests/test_cart.py:8: AssertionError</failure></testcase><testcase classname="tests.test_cart" name="test_total_for_four_items" time="0.003"><failure message="assert 4 == 6">def test_total_for_four_items():
+        cart = Cart([1, 1, 1, 1])
+&gt;       assert cart.count() == 6
+E       assert 4 == 6
+E        +  where 4 = &lt;bound method Cart.count of &lt;cart.Cart object at 0x7f3a2b1c9e10&gt;&gt;()
+
+tests/test_cart.py:13: AssertionError</failure></testcase><testcase classname="tests.test_cart" name="test_empty_cart" time="0.001" /><testcase classname="tests.test_checkout" name="test_confirmation_page" time="30.050"><failure message="TimeoutError: confirmation did not appear after 30 s">def test_confirmation_page(app):
+&gt;       app.wait_for("confirmation", seconds=30)
+
+tests/test_checkout.py:21:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def wait_for(self, name, seconds):
+&gt;       raise TimeoutError(f"{name} did not appear after {seconds} s")
+E       TimeoutError: confirmation did not appear after 30 s
+
+app/driver.py:40: TimeoutError</failure></testcase><testcase classname="tests.test_checkout" name="test_payment_api" time="0.120"><error message="failed on setup with &quot;ConnectionRefusedError: [Errno 111] Connection refused&quot;">@pytest.fixture
+    def payment_api():
+&gt;       raise ConnectionRefusedError(111, "Connection refused")
+E       ConnectionRefusedError: [Errno 111] Connection refused
+
+tests/conftest.py:12: ConnectionRefusedError</error></testcase><testcase classname="tests.test_export" name="test_export_file" time="0.010"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-ci/pytest-7/test_export_file0/out.csv'">def test_export_file(tmp_path):
+&gt;       assert read_export(tmp_path) == ["id,total"]
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-ci/pytest-7/test_export_file0/out.csv'
+
+app/export.py:9: FileNotFoundError</failure></testcase><testcase classname="tests.test_export" name="test_export_skipped" time="0.000"><skipped type="pytest.skip" message="needs a printer">tests/test_export.py:20: needs a printer</skipped></testcase></testsuite></testsuites>

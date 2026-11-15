@@ -1,0 +1,47 @@
+{
+ "name": "test_rounds_shipping",
+ "status": "passed",
+ "statusDetails": {
+  "message": "XPASS was broken"
+ },
+ "start": 1794680007309,
+ "stop": 1794680007309,
+ "uuid": "c723fe5f-d731-46c2-a85e-0de02c36059c",
+ "historyId": "1f9683d74bbb1cd582c08657b13d8cfb",
+ "testCaseId": "1f9683d74bbb1cd582c08657b13d8cfb",
+ "fullName": "tests.test_shop#test_rounds_shipping",
+ "labels": [
+  {
+   "name": "parentSuite",
+   "value": "tests"
+  },
+  {
+   "name": "suite",
+   "value": "test_shop"
+  },
+  {
+   "name": "host",
+   "value": "build-host"
+  },
+  {
+   "name": "thread",
+   "value": "21472-MainThread"
+  },
+  {
+   "name": "framework",
+   "value": "pytest"
+  },
+  {
+   "name": "language",
+   "value": "cpython3"
+  },
+  {
+   "name": "package",
+   "value": "tests.test_shop"
+  }
+ ],
+ "titlePath": [
+  "tests",
+  "test_shop.py"
+ ]
+}
