@@ -21,11 +21,22 @@ allowed-tools: Bash(python *), Read, Glob, Grep
    - **Fix first**: the failing checks, most damaging first. Security and sharing gaps
      (secrets readable, settings or rules git-ignored) before hygiene. For each: the check
      id, what is wrong in this repo (quote the script's detail), and the concrete fix.
-     Link the `source` URL.
+     Link the `source` URL. Where a template covers the fix, name it by its path under
+     `${CLAUDE_SKILL_DIR}/../../templates/` and the real path it is copied to:
+
+     | Failing check | Template | Copy to |
+     |---|---|---|
+     | MEM-1, MEM-2, MEM-4 | `CLAUDE.md.template` | `CLAUDE.md` |
+     | MEM-4, MEM-5 | `AGENTS.md.template` | `AGENTS.md` |
+     | MEM-6, SET-2 | `gitignore.template` (merge into an existing one) | `.gitignore` |
+     | MEM-7 | `claude/rules/testing.md.template` | `.claude/rules/testing.md` |
+     | SET-1, SET-3 | `claude/settings.json.template` (merge into an existing one) | `.claude/settings.json` |
+
+     `CLAUDE.local.md.example` is a starting point for personal notes (`CLAUDE.local.md`).
    - **Manual checks**: the `manual` items, each with one line on how to check it by
      hand in this repo. You may look at the repo to give a view, but label it opinion.
 4. Change nothing. This skill reports. If the user then asks for fixes, propose them as a
    plan first.
 
-The checklist behind every check, with sources, is in the plugin's
-`docs/BEST_PRACTICES.md`.
+The checklist behind every check, with sources, is `docs/BEST_PRACTICES.md` in
+https://github.com/TheodorGit/agentic-sdlc-toolkit (it is not installed with the plugin).

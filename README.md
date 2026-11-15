@@ -19,6 +19,8 @@ writes down.
 | `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |
 | `/agentic-sdlc:spec` | skill | Asks the framing questions, drafts the details for review, writes a spec with checkable acceptance criteria |
 | `/agentic-sdlc:ship` | skill | Runs the checks and the rules review, then commits only after a human approves the files and message; never pushes |
+| `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
+| `templates/` | files | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/settings.json` and a path-scoped rule that pass the audit's setup checks |
 | `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
 | `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |
@@ -26,8 +28,8 @@ writes down.
 The hooks were built by an agent team under that gate; see
 [docs/agent-team-run.md](docs/agent-team-run.md).
 
-Planned next: `triage-failures` and `bug-hunt` skills; templates for `CLAUDE.md`,
-`AGENTS.md` and settings.
+Planned next: a showcase app that runs the whole lifecycle with the plugin installed, then
+a `bug-hunt` skill that drives the app and annotates its screenshots.
 
 ## Install
 

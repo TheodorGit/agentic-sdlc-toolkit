@@ -1,0 +1,54 @@
+"""Templates: copied under their real names they pass the audit's memory and settings checks."""
+
+import json
+import shutil
+
+from conftest import PLUGIN_ROOT
+from test_manifests import PUSH_FORMS
+
+TEMPLATES = PLUGIN_ROOT / "templates"
+REAL_NAMES = {
+    "CLAUDE.md.template": "CLAUDE.md",
+    "AGENTS.md.template": "AGENTS.md",
+    "CLAUDE.local.md.example": "CLAUDE.local.md",
+    "gitignore.template": ".gitignore",
+    "claude/settings.json.template": ".claude/settings.json",
+    "claude/rules/testing.md.template": ".claude/rules/testing.md",
+}
+
+
+def template_files():
+    return sorted(p.relative_to(TEMPLATES).as_posix() for p in TEMPLATES.rglob("*") if p.is_file())
+
+
+def test_every_template_has_a_real_name():
+    assert template_files() == sorted(REAL_NAMES)
+
+
+def test_no_live_files_under_templates():
+    # A real CLAUDE.md, AGENTS.md or .gitignore here would load as rules or ignore files.
+    assert all(p.suffix in (".template", ".example") for p in TEMPLATES.rglob("*") if p.is_file())
+
+
+def test_templates_are_ascii():
+    bad = [rel for rel in template_files() if any(b > 127 for b in (TEMPLATES / rel).read_bytes())]
+    assert not bad, bad
+
+
+def test_set_up_repo_passes_memory_and_settings_checks(repo):
+    for template, real in REAL_NAMES.items():
+        target = repo.root / real
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(TEMPLATES / template, target)
+    results = repo.results()
+    wanted = [f"MEM-{n}" for n in range(1, 8)] + [f"SET-{n}" for n in range(1, 4)]
+    failing = {rid: results[rid].detail for rid in wanted if results[rid].status != "pass"}
+    assert not failing, failing
+
+
+def test_settings_template_asks_before_commit_and_every_push_form():
+    settings = json.loads((TEMPLATES / "claude/settings.json.template").read_text(encoding="utf-8"))
+    ask = settings["permissions"]["ask"]
+    for tool in ("Bash", "PowerShell"):
+        assert f"{tool}(git commit *)" in ask
+        assert all(f"{tool}({form})" in ask for form in PUSH_FORMS)

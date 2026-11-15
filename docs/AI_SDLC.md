@@ -5,12 +5,12 @@ Claude does the work in every phase; a person approves at three gates. Component
 
 | Phase | Component | Human gate |
 |---|---|---|
-| Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps | - |
+| Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps, each pointing to the template in `templates/` that fixes it | - |
 | Specify | `/agentic-sdlc:spec` asks the framing questions, drafts the details for review, then writes a spec with checkable acceptance criteria, labelled assumptions and open questions | - |
 | Plan | plan mode (built-in), then the `plan-reviewer` agent | **Gate 1:** approve the plan after the review |
 | Build | Claude in acceptEdits or auto mode; `lint_on_edit` hook; `team_gate` hook for agent teams | - |
 | Verify | `verifier` agent runs the repo's documented checks | - |
-| Triage failures | planned: `/agentic-sdlc:triage-failures` (root causes from test results) | - |
+| Triage failures | `/agentic-sdlc:triage-failures` groups a run's failures by root cause into a short report, with optional defect drafts | - |
 | Review | `rules-reviewer` agent checks the change against `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` | - |
 | Commit | `/agentic-sdlc:ship` (verifier, rules-reviewer, summary); `commit_rules` hook; `ask` rule on `git commit` | **Gate 2:** approve the files and message before the commit |
 | Push / merge | `/agentic-sdlc:ship` stops and prints the command; `ask` rule on `git push` | **Gate 3:** approve the push |

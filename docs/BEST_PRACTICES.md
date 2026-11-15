@@ -23,6 +23,8 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Commit `.claude/settings.json` | Team permissions, hooks and env are shared | settings | SET-1 |
 | Keep `.claude/settings.local.json` git-ignored | Personal overrides stay local | settings | SET-2 |
 | Read-deny secrets: `Read(./.env)`, `Read(./.env.*)` | A Read deny also blocks Edit and Write on the path | permissions | SET-3 |
+| `ask` rules on `git commit` and every `git push` form (bare and `-C`, Bash and PowerShell) | Claude Code asks before the commit or push whatever the prompt says | permissions | `tests/test_manifests.py`, `tests/test_templates.py` |
+| Start a repo from templates that already pass these checks | Setup gaps are fixed by copying, not by writing from memory | project rule | `templates/` (`tests/test_templates.py`), pointed to by `/agentic-sdlc:audit` |
 
 ## Subagents
 
@@ -42,7 +44,8 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | `description` + `when_to_use` within 1,536 characters | The listing truncates beyond it | skills | SKL-2 |
 | `SKILL.md` under 500 lines; detail in reference files | Progressive disclosure | skills | SKL-3 |
 | Scripts in `scripts/`, referenced from `SKILL.md` | Scripts run without loading into context | skills | SKL-4 |
-| `disable-model-invocation: true` for side-effect workflows | Only a person should trigger them | skills | planned skills (`ship`, `bug-hunt`) |
+| Every Python script a skill bundles has tests | A skill's script runs unseen in other people's repos | project rule | SKL-5 |
+| `disable-model-invocation: true` for skills that commit, push or drive an app | Only a person should trigger them | skills | `ship` (`tests/test_manifests.py`) |
 
 ## Hooks
 

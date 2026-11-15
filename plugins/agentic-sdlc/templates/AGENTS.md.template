@@ -1,0 +1,28 @@
+# Working rules
+
+`CLAUDE.md` imports this file, so it loads into every Claude Code session; other coding
+agents read it directly. Keep it short and checkable. Fix a wrong line here rather than
+noting it elsewhere.
+
+## What this repo is
+<One or two sentences: what the project does and where the main code lives.>
+
+## Commands
+- Install: `<command>`
+- Lint: `<command>`
+- Tests: `<command>`
+- Run locally: `<command>`
+
+## Rules
+- A change is not done until the commands above pass; show their output as evidence.
+- A rule here that a script can check gets a test; don't leave it to review alone.
+- Never commit secrets. `.env` files stay out of git and out of Claude's reach.
+- A human reviews the change before every commit; nothing is pushed without their go.
+- <Project rules: architecture boundaries, what not to touch, how to add a dependency.>
+
+## Style
+- <Language and formatting rules the linter does not enforce.>
+- Comment only a reason the code cannot show.
+- Don't narrate. Report outcomes, decisions needed and blockers.
+- Code, comments and docs state what is true now; history lives in git.
+- Commit messages: one subject line, imperative.

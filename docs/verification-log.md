@@ -57,6 +57,7 @@ on a subscription login. No API key.
 | 2026-11-15 | Triage report screenshots in a Markdown previewer | the owner opened a probe file beside a report with four forms of the same image link: relative `<path with spaces>`, relative with `%20`, a copy next to the report with no spaces, an absolute `file:///` URL | Only the copy next to the report showed. `triage.py` now copies each linked screenshot into `screens/NN-<slug>.png` next to the report and links that; run start times are shown as `2026-10-17 12:09:19 UTC`; SKILL.md defines each severity level | N/A, finding fixed |
 | 2026-11-15 | `/agentic-sdlc:triage-failures`, live, home-grown format with drafts, after the screenshot, time and severity changes | Claude Code 2.1.325, portfolio run copy in a fresh git repo, `--permission-mode dontAsk --allowedTools Write --max-turns 40`, "run - also write defect drafts"; the checker also fails on an ISO time or a screenshot link that is not an existing `screens/` file without spaces | Opus: PASS, 40 turns (the whole cap), 7 screenshots copied and linked, plain UTC times, sort bug rated Minor (was Major). Sonnet run 1: FAIL, no screenshots (globbed only `*.xml`/`*.json`, never found `run/evidence/`) and one denied `cd && head` call; SKILL.md step 3 now says to glob the run folder for evidence files, and to read part of a file with Read `offset`/`limit`. Sonnet run 2: PASS, 14 turns, 7 screenshots, 0 denials, repo unchanged, sort bug Minor | PASS |
 | 2026-11-15 | triage-failures guesses, owner review of the reports above | the owner read root cause 6 ("checkout complained about something else: Error: Last Name is required") against its screenshot | Open finding: both Sonnet runs guessed a wrong-message bug (Minor); the screenshot shows Last Name empty, a knock-on of root cause 7 (typed Last Name lands in First Name), which Opus named. The checker tests process, not whether a guess is right. The run predates the `portfolio_demo` field check that now fails such a test on the empty field. Re-check in the showcase app run | N/A, open finding |
+| 2026-11-15 | `/agentic-sdlc:audit` points gaps to templates | Claude Code 2.1.325, scratch git repo with only `README.md` and `app.py`: `claude -p --model <sonnet, opus> --plugin-dir <absolute> --permission-mode dontAsk --max-turns 15 "/agentic-sdlc:audit <scratch repo>"` | Both PASS: 0/3 scored; MEM-6, SET-1 and MEM-1 listed with the script's detail, each naming its template and real path (`gitignore.template` -> `.gitignore`, `claude/settings.json.template` -> `.claude/settings.json`, `CLAUDE.md.template` -> `CLAUDE.md`); manual items listed unscored. Sonnet 2 turns, Opus 3; 0 denials; repo unchanged | PASS |
 | 2026-11-14 | `audit` script on this repo, with SKL-5 | `audit.py . --min-score 100` | 23/23 (100%); SKL-5 passes with 3 `.py` skill scripts (`audit.py`, `triage.py`, `formats.py`) | PASS |
 
 ## Unit tests
@@ -79,6 +80,10 @@ Playwright 1.55, Jest 29, pytest-json-report and allure-pytest runs, the SKL-5 a
 
 2026-11-15: `pytest` 201 passed (screenshot copy and no-overwrite, unreadable screenshot
 linked where recorded, plain start times in report and drafts).
+
+2026-11-15, Block 4: `pytest` 206 passed (adds `test_templates.py`: the templates, copied under
+their real names into a fresh git repo, pass MEM-1..7 and SET-1..3). Plugin 0.3.0; both
+validates pass; audit 23/23.
 
 ## File hashes taken before the agent team (step 4)
 

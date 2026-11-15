@@ -1,0 +1,11 @@
+---
+paths:
+  - "tests/**"
+---
+
+# Writing tests
+
+- Each test checks one behaviour and its name says which.
+- Tests never call a live external service; use a fixture or a local fake.
+- A bug fix comes with a test that fails before the fix.
+- <Where fixtures live and how to make a new one.>

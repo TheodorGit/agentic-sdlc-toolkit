@@ -1,0 +1,9 @@
+@AGENTS.md
+
+## Claude Code specifics
+- Plans go through the `agentic-sdlc:plan-reviewer` agent before any build step starts.
+- Commit with `/agentic-sdlc:ship`: it runs the checks and the rules review and commits only
+  after a human approves. It never pushes.
+- When tests fail, run `/agentic-sdlc:triage-failures` on the run output before fixing.
+- <Claude-only lines go here: plugins or MCP servers to load, permission mode for this repo,
+  anything other coding agents do not need. Everything shared belongs in AGENTS.md.>
