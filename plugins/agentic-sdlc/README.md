@@ -9,7 +9,9 @@ Claude Code best practices as working parts for an AI-driven software lifecycle.
 | `agentic-sdlc:verifier` (agent) | Runs the repo's documented checks and reports pass or fail with the command output as evidence. Never edits. |
 | `/agentic-sdlc:audit [repo]` (skill) | Scores a repository against the Claude Code best-practice checklist and lists the gaps, most damaging first. |
 | `/agentic-sdlc:spec [topic]` (skill) | Asks the questions that frame the work, drafts the details for review, and writes `docs/spec/SPEC.md` with checkable acceptance criteria, labelled assumptions and open questions. Never overwrites a file. |
-| `/agentic-sdlc:ship [summary]` (skill) | Runs the repo's checks and the rules review, shows the exact files and message, and commits only after a human approves. Never pushes. Human-triggered only. |
+| `agentic-sdlc:docs-updater` (agent) | Updates `docs/flows/*.md`, `docs/architecture.md` and the docs index to match a change, or says why no change is needed. Run by `ship`; may edit only those files. |
+| `/agentic-sdlc:docs-setup` (skill) | Writes one flow doc per user flow (each with a `## Files` list), `docs/architecture.md`, a docs index and, for a UI, a design brief, from the code. Installs `scripts/docs_check.py`, a git `commit-msg` check run by pre-commit with no Claude in it: a commit that changes a listed file needs its flow doc staged or a `Docs-checked: <reason>` line. Never commits or overwrites a doc. |
+| `/agentic-sdlc:ship [summary]` (skill) | Updates the flow docs (when `docs/flows/` exists), runs the repo's checks and the rules review, shows the exact files, docs and message, and commits only after a human approves. Never pushes. Human-triggered only. |
 | `/agentic-sdlc:triage-failures [run] [report]` (skill) | Groups a test run's failures by root cause into a short report (actual vs expected, screenshot, evidence, scope) with labelled guesses at cause and severity, and optional defect drafts. Reads JUnit XML, Playwright, Jest, pytest-json-report and Allure; other formats through a small JSON. Writes only into a fresh temp folder or the path you name. |
 | `commit_rules` (PreToolUse hook, Bash and PowerShell) | Blocks a `git commit` whose message has a multi-line subject or non-ASCII text, and commit forms that skip hooks (`--no-verify`) or would open an editor and hang the session. |
 | `lint_on_edit` (PostToolUse hook, Edit and Write) | Runs `ruff check` on a `.py` file right after it is edited and feeds findings back so they are fixed in the same turn. Silent if ruff is not installed. |
@@ -27,6 +29,7 @@ path and fill in the `<...>` lines:
 | `gitignore.template` | `.gitignore` (merge into an existing one) |
 | `claude/settings.json.template` | `.claude/settings.json` (secrets read-denied, `ask` before commit and push) |
 | `claude/rules/testing.md.template` | `.claude/rules/testing.md` (loads only for `tests/**`) |
+| `pre-commit-config.yaml.template` | `.pre-commit-config.yaml` (gitleaks and the docs check; then run `pre-commit install`) |
 
 Live checks of the skills ran on Claude Sonnet and Opus.
 

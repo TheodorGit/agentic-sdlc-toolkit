@@ -3,7 +3,7 @@
 Source: the official command reference, https://code.claude.com/docs/en/commands, and the
 CLI reference, https://code.claude.com/docs/en/cli-reference (Claude Code 2.1.325).
 This is the working set for an AI-driven SDLC, not the full list (the reference has 100+
-commands). The course homework is to try them: the **Exercise** column is a hands-on task
+commands). Try them: the **Exercise** column is a hands-on task
 in this repo, and **Tried** is for your own notes.
 
 Run the exercises from the repo root in a session started with
@@ -25,7 +25,7 @@ Run the exercises from the repo root in a session started with
 |---|---|---|---|---|
 | `/plan [description]` | Enters plan mode (read-only until you approve) | Any change bigger than a one-liner | `/plan add a test for the MEM-7 rule` and read the plan before approving | |
 | Shift+Tab | Cycles permission modes, including plan mode | Same, from the keyboard | Cycle until `plan mode on` shows | |
-| `/agents` | Lists and manages subagents | Checking which agents are available | Find the three `agentic-sdlc:` agents | |
+| `/agents` | Lists and manages subagents | Checking which agents are available | Find the four `agentic-sdlc:` agents | |
 | (agent) `agentic-sdlc:plan-reviewer` | Reviews a plan before building | After every plan | "Use agentic-sdlc:plan-reviewer on <plan file>" | |
 
 ## 3. Build
@@ -46,6 +46,7 @@ Run the exercises from the repo root in a session started with
 | Command | What it does | When to use it | Exercise | Tried |
 |---|---|---|---|---|
 | `/agentic-sdlc:audit [repo]` | Scores a repo against the best practices | Before and after improving a repo | Run it on this repo, then on the saas repo | |
+| `/agentic-sdlc:docs-setup` | Writes flow docs, architecture and an index from the code, installs the docs check | Once per repo, before the first feature | In a scratch copy of a small app: run it, read one flow doc's `## Files`, run `pre-commit install`, change a listed file and try to commit without the doc | |
 | (agent) `agentic-sdlc:verifier` | Runs the documented checks, reports with evidence | Before saying "done" | "Use agentic-sdlc:verifier on this repo" | |
 | (agent) `agentic-sdlc:rules-reviewer` | Checks a diff against the repo's written rules | Before committing | Give it `git diff` output of a small change | |
 | `/diff` | Reviews working-tree changes | Before committing | Make a small edit and open it | |

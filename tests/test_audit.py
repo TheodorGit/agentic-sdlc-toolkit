@@ -227,6 +227,91 @@ def test_plugin_hook_resolves_against_its_plugin_root(repo):
     assert r["HK-3"].status == "fail"
 
 
+PRE_COMMIT = "default_install_hook_types: [pre-commit, commit-msg]\nrepos: []\n"
+FLOW = "# Todos\n\n## Files\n- `app/todos.py`\n- `app/models/*.py`\n- `app/static/`\n"
+
+
+def test_git1_is_manual_and_names_missing_hooks(repo):
+    assert "GIT-1" not in repo.results()  # no pre-commit config
+    repo.write(".pre-commit-config.yaml", PRE_COMMIT)
+    r = repo.results()["GIT-1"]
+    assert r.status == "manual"
+    assert r.detail == "missing: pre-commit, commit-msg; run pre-commit install"
+    repo.write(".git/hooks/pre-commit", "#!/bin/sh\n")
+    assert repo.results()["GIT-1"].detail.startswith("missing: commit-msg;")
+    repo.write(".git/hooks/commit-msg", "#!/bin/sh\n")
+    assert repo.results()["GIT-1"].detail == "installed: pre-commit, commit-msg"
+
+
+def test_git1_without_commit_msg_stage_needs_only_pre_commit(repo):
+    repo.write(".pre-commit-config.yaml", "repos: []\n").write(".git/hooks/pre-commit", "x\n")
+    assert repo.results()["GIT-1"].detail == "installed: pre-commit"
+
+
+def test_git1_names_core_hookspath(repo):
+    repo.write(".pre-commit-config.yaml", PRE_COMMIT)
+    repo.git("config", "core.hooksPath", ".githooks")
+    detail = repo.results()["GIT-1"].detail
+    assert "core.hooksPath is set (.githooks)" in detail and "--unset" in detail
+
+
+def test_git1_in_a_worktree_reads_the_shared_hooks_dir(repo, tmp_path_factory):
+    repo.write(".pre-commit-config.yaml", PRE_COMMIT).stage().commit()
+    repo.write(".git/hooks/pre-commit", "x\n").write(".git/hooks/commit-msg", "x\n")
+    worktree = tmp_path_factory.mktemp("wt") / "wt"
+    repo.git("worktree", "add", "-q", str(worktree))
+    results = {r.id: r for r in audit.audit(worktree, run_validate=False)}
+    assert results["GIT-1"].detail == "installed: pre-commit, commit-msg"
+
+
+def test_git1_is_never_scored(repo):
+    repo.write(".pre-commit-config.yaml", PRE_COMMIT)
+    results = audit.audit(repo.root, run_validate=False)
+    _, scored, _ = audit.score(results)
+    assert scored == sum(r.status in ("pass", "fail") for r in results)
+
+
+def test_doc1_flow_docs_list_existing_files(repo):
+    assert "DOC-1" not in repo.results()
+    repo.write("docs/flows/todos.md", FLOW).write("docs/flows/empty.md", "# Empty\n")
+    r = repo.results()["DOC-1"]
+    assert r.status == "fail"
+    assert "todos.md: missing app/todos.py, app/static/" in r.detail
+    assert "empty.md: no entries" in r.detail
+    repo.write("docs/flows/empty.md", FLOW).write("app/todos.py", "").write("app/static/a.js", "")
+    r = repo.results()["DOC-1"]
+    assert r.status == "pass" and r.detail == "2 flow doc(s)"  # globs are not checked
+
+
+def test_doc2_copy_must_match_the_plugin_script(repo):
+    assert "DOC-2" not in repo.results()
+    original = audit.DOCS_CHECK.read_bytes()
+    (repo.root / "scripts").mkdir()
+    (repo.root / "scripts/docs_check.py").write_bytes(original)
+    assert repo.results()["DOC-2"].status == "pass"
+    crlf = original.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    (repo.root / "scripts/docs_check.py").write_bytes(crlf)
+    assert repo.results()["DOC-2"].status == "pass"  # git's CRLF checkout on Windows
+    (repo.root / "scripts/docs_check.py").write_bytes(original + b"# local edit\n")
+    r = repo.results()["DOC-2"]
+    assert r.status == "fail" and "re-run docs-setup" in r.detail
+
+
+def test_doc2_fails_when_the_config_runs_a_missing_copy(repo):
+    repo.write(".pre-commit-config.yaml", PRE_COMMIT + "# entry: python scripts/docs_check.py\n")
+    r = repo.results()["DOC-2"]
+    assert r.status == "fail" and "every commit fails" in r.detail
+
+
+def test_markdown_prints_manual_details(repo):
+    repo.write(".pre-commit-config.yaml", PRE_COMMIT)
+    repo.json(".claude-plugin/plugin.json", {"name": "p", "version": "1.0.0"})
+    text = audit.to_markdown(repo.root, audit.audit(repo.root, run_validate=False))
+    assert "- GIT-1 Pre-commit hooks are installed in this clone: missing: pre-commit" in text
+    assert "- PLG-3 claude plugin validate --strict passes: skipped (" in text
+    assert "- MAN-1 CLAUDE.md holds only what Claude cannot infer from the code (" in text
+
+
 def test_validate_skipped_is_manual_not_scored(repo):
     repo.json(".claude-plugin/plugin.json", {"name": "p", "version": "1.0.0"})
     results = audit.audit(repo.root, run_validate=False)

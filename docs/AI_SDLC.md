@@ -5,32 +5,36 @@ Claude does the work in every phase; a person approves at three gates. Component
 
 | Phase | Component | Human gate |
 |---|---|---|
-| Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps, each pointing to the template in `templates/` that fixes it | - |
+| Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps, each pointing to the template in `templates/` that fixes it; `/agentic-sdlc:docs-setup` writes the flow docs, architecture and index from the code and installs the docs check (`pre-commit install` is the owner's step) | - |
 | Specify | `/agentic-sdlc:spec` asks the framing questions, drafts the details for review, then writes a spec with checkable acceptance criteria, labelled assumptions and open questions | - |
 | Plan | plan mode (built-in), then the `plan-reviewer` agent | **Gate 1:** approve the plan after the review |
 | Build | Claude in acceptEdits or auto mode; `lint_on_edit` hook; `team_gate` hook for agent teams | - |
 | Verify | `verifier` agent runs the repo's documented checks | - |
 | Triage failures | `/agentic-sdlc:triage-failures` groups a run's failures by root cause into a short report, with optional defect drafts | - |
 | Review | `rules-reviewer` agent checks the change against `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` | - |
-| Commit | `/agentic-sdlc:ship` (verifier, rules-reviewer, summary); `commit_rules` hook; `ask` rule on `git commit` | **Gate 2:** approve the files and message before the commit |
+| Docs | `docs-updater` agent, run by `/agentic-sdlc:ship` when `docs/flows/` exists: updates the flow docs, architecture and index to match the change, edits nothing else (ship compares the repo before and after) | reviewed at Gate 2 with the code |
+| Commit | `/agentic-sdlc:ship` (docs-updater, verifier, rules-reviewer, summary); `commit_rules` hook; `ask` rule on `git commit`; the git `commit-msg` docs check (no Claude) blocks a commit that changes a listed file without its flow doc or a `Docs-checked:` line | **Gate 2:** approve the files, docs and message before the commit |
 | Push / merge | `/agentic-sdlc:ship` stops and prints the command; `ask` rule on `git push` | **Gate 3:** approve the push |
 
 ```mermaid
 flowchart LR
-    A[Audit setup] --> S[Spec]
+    A[Audit setup] --> DS[docs-setup]
+    DS --> S[Spec]
     S --> P[Plan]
     P --> PR[plan-reviewer]
     PR --> G1{Gate 1: plan approved?}
     G1 -- no --> P
     G1 -- yes --> B[Build]
-    B --> V[verifier]
+    B --> D[docs-updater]
+    D --> V[verifier]
     V -- fail --> T[triage-failures]
     T --> B
     V -- pass --> R[rules-reviewer]
     R -- violations --> B
     R -- compliant --> G2{Gate 2: commit approved?}
     G2 -- no --> B
-    G2 -- yes --> C[Commit]
+    G2 -- yes --> DC[docs check in git]
+    DC --> C[Commit]
     C --> G3{Gate 3: push approved?}
     G3 -- yes --> U[Push]
 ```

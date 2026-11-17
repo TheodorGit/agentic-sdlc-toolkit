@@ -80,6 +80,9 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | A rule a script can check gets a test, not just a line in `AGENTS.md` | A reviewer agent can miss what a test never misses | project rule | `tests/test_ascii.py` (Plain ASCII), `AGENTS.md` |
 | `/clear` between unrelated tasks; `/compact <focus>` when long | Context quality | best-practices | manual |
 | Headless runs (`claude -p`) set `--max-turns` / `--max-budget-usd` and limit tools | Bounded unattended work | best-practices | manual |
+| One flow doc per user flow, each with a `## Files` list, kept current with the code | Agents and people plan against docs that match the code | project rule | `/agentic-sdlc:docs-setup`, `docs-updater` in `ship`, DOC-1 |
+| Docs change in the same commit as the code they describe, or the commit says why not | A check with no Claude in it catches commits that skipped `ship` | project rule | `docs_check.py` (git `commit-msg`, `Docs-checked:` trailer), DOC-2 |
+| Install the repo's pre-commit hooks in every clone | Hooks are per-clone; a fresh clone runs none | pre-commit | GIT-1 (manual: CI never has hooks) |
 
 ## Writing (project rules)
 

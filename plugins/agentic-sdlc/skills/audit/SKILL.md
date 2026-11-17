@@ -31,10 +31,16 @@ allowed-tools: Bash(python *), Read, Glob, Grep
      | MEM-6, SET-2 | `gitignore.template` (merge into an existing one) | `.gitignore` |
      | MEM-7 | `claude/rules/testing.md.template` | `.claude/rules/testing.md` |
      | SET-1, SET-3 | `claude/settings.json.template` (merge into an existing one) | `.claude/settings.json` |
+     | (no pre-commit config yet) | `pre-commit-config.yaml.template` | `.pre-commit-config.yaml` |
 
      `CLAUDE.local.md.example` is a starting point for personal notes (`CLAUDE.local.md`).
+     DOC-1 (a flow doc lists a file that is gone) is fixed by editing that flow doc's
+     `## Files` section. DOC-2 (the copied docs check is missing or out of date) is fixed by
+     running `/agentic-sdlc:docs-setup` again, which only re-copies the script.
    - **Manual checks**: the `manual` items, each with one line on how to check it by
-     hand in this repo. You may look at the repo to give a view, but label it opinion.
+     hand in this repo. GIT-1 already carries what the script found (hooks installed,
+     missing, or blocked by `core.hooksPath`); quote it. You may look at the repo to give
+     a view, but label it opinion.
 4. Change nothing. This skill reports. If the user then asks for fixes, propose them as a
    plan first.
 

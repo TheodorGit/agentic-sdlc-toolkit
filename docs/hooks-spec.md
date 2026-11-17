@@ -1,10 +1,13 @@
 # Hooks spec
 
-The contract for the plugin's hook scripts in `plugins/agentic-sdlc/hooks/`. Scripts and tests are
-built from this file, so a change in behaviour starts here. Source for the hook protocol:
+The contract for the plugin's hook scripts in `plugins/agentic-sdlc/hooks/`, and for the git hook
+script `docs_check.py` that the docs-setup skill copies into a repo (last section). Scripts and tests
+are built from this file, so a change in behaviour starts here. Source for the hook protocol:
 https://code.claude.com/docs/en/hooks
 
-## Rules for every hook script
+## Rules for every Claude Code hook script
+
+`docs_check.py` is a git hook, not a Claude Code hook; its own section gives its input and exits.
 
 - Python standard library only. Invoked as `python "${CLAUDE_PLUGIN_ROOT}/hooks/<name>.py"`.
 - Read the hook input as bytes from `sys.stdin.buffer` and decode it as UTF-8 with
@@ -199,3 +202,49 @@ Project directory: `CLAUDE_PROJECT_DIR` if set, else `cwd`.
 
 Tests make "no ruff found" deterministic by running the hook with an empty `PATH` and a project
 directory that has no `.venv`.
+
+## `docs_check.py` (git `commit-msg` hook, no Claude)
+
+Lives at `plugins/agentic-sdlc/skills/docs-setup/scripts/docs_check.py`. The docs-setup skill copies
+it byte for byte to `<repo>/scripts/docs_check.py`, and pre-commit runs it at the `commit-msg` stage
+(`entry: python scripts/docs_check.py`). It blocks a commit that changes a file a flow doc lists
+without staging that flow doc. It catches commits that skipped `/agentic-sdlc:ship`, whose
+docs-updater step keeps the flow docs current.
+
+**Input:** `argv[1]` is the commit message file. Repo state comes from git, run in the current
+directory (git runs hooks from the top of the work tree). `git diff --cached` honours the temporary
+`GIT_INDEX_FILE` that `git commit -a` and `git commit -- <paths>` set, so those forms are covered
+with no extra code.
+
+**Flow docs:** `docs/flows/*.md` in the work tree. The `## Files` section runs to the next `## `
+heading. Each bullet line (`- ` or `* `) gives one or more entries in backticks:
+- a path ending in `/` covers everything under that directory;
+- a path with `*`, `?` or `[` is an `fnmatch` pattern on the repo-relative POSIX path (`*` also
+  matches `/`);
+- anything else is one exact path.
+A flow doc with no `## Files` section, no entries in it, or that cannot be read as UTF-8 is skipped
+with a stderr note naming it; the other flow docs still count. The audit's DOC-1 reports it.
+
+**Staged paths:** `git diff --cached --name-status -M -z`. A rename or copy counts both paths. Paths
+under `docs/` are never checked themselves; they only count as staged flow docs.
+
+**Escape:** a line `Docs-checked: <reason>` in the message, with a non-empty reason. Lines starting
+with `#` are git comments and are ignored.
+
+| Case | Exit | stderr says |
+|---|---|---|
+| no `docs/flows/` directory | 0 | nothing |
+| merge, cherry-pick, revert or rebase in progress (`MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `rebase-merge/`, `rebase-apply/` under `git rev-parse --git-dir`) | 0 | nothing |
+| message has `Docs-checked: <reason>` | 0 | nothing |
+| message has `Docs-checked:` with no reason, or only inside a `#` comment line | as if absent | |
+| no staged path outside `docs/` is listed by a flow doc | 0 | nothing |
+| a staged path is listed by a flow doc and one of its listing flow docs is staged | 0 | nothing |
+| a staged path is listed by flow docs and none of them is staged | 1 | each `path -> docs/flows/x.md` and both fixes: stage the updated flow doc, or add `Docs-checked: <reason>` |
+| a renamed path whose old or new path is listed | as for any listed path | |
+| a deleted path that is listed | as for any listed path | |
+| one flow doc malformed | the others decide | `docs_check.py: skipped docs/flows/x.md: <why>` |
+| not a git repository, git missing, no message file, or any unexpected error | 0 | `docs_check.py: <one line>` |
+
+The script fails open: a broken check must never stop every commit. The tests in
+`tests/test_docs_check.py` run each case, and run `git commit -a` and pathspec commits through a real
+`git commit` with the script installed as a `commit-msg` hook.

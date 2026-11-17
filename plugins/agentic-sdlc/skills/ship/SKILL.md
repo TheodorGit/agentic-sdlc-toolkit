@@ -1,11 +1,12 @@
 ---
 name: ship
-description: Commit the current change after the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
+description: Commit the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
 argument-hint: "[what the change does, used for the commit message]"
 disable-model-invocation: true
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare)
 ---
 
-# Ship a change: checks, rules review, human approval, commit
+# Ship a change: docs, checks, rules review, human approval, commit
 
 There are two human gates. Gate 2: nothing is committed until the human approves the
 summary. Gate 3: nothing is ever pushed by this skill. Stop at the first failing step and
@@ -25,7 +26,39 @@ Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo roo
 - Run `git diff HEAD` for the tracked changes. If the repo has no commit yet, there is no
   diff; the reviewer reads the files in the add-list instead.
 
-## 2. Run the checks (verifier)
+## 2. Update the docs (docs-updater)
+
+Only when `docs/flows/` exists. Otherwise say "no docs/flows; `/agentic-sdlc:docs-setup` starts
+them" and go to step 3.
+
+1. Save a snapshot of the work tree (it hashes every non-ignored file and keeps the result in
+   the system temp folder; nothing in the repo changes). Run it alone, from the repo root,
+   exactly as written:
+
+   ```
+   python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save
+   ```
+
+2. Delegate to the `agentic-sdlc:docs-updater` agent. Give it the repo root, the full
+   `git diff HEAD` output and the untracked paths from the add-list (new files it must read in
+   full).
+3. Compare, run alone and exactly as written:
+
+   ```
+   python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare
+   ```
+
+   It prints the docs that changed. Exit 1 means a path changed outside `docs/flows/`,
+   `docs/architecture.md` and the docs index (code, `docs/design-brief.md`, `docs/plans/`,
+   `docs/spec/`): stop the skill, name each path it printed and tell the human to revert it.
+   Exit 2 is an error: stop and show it. If `python` is not found, use `python3` in both
+   commands. If either command asks for approval, that is expected after a subagent has run:
+   ask the human to approve it.
+4. Keep the agent's last line (`Docs: changed ...` or `Docs: no change - <reason>`) for Gate 2.
+   If it changed files, go back to step 1 to rebuild the add-list and diff, without running the
+   docs-updater again.
+
+## 3. Run the checks (verifier)
 
 Delegate to the `agentic-sdlc:verifier` agent. It does not see this conversation, so tell
 it: the repo root path; "run this repository's documented checks and report in your output
@@ -33,7 +66,7 @@ shape"; "do not commit, push or edit anything".
 
 Any `RESULT: FAIL` stops the skill. Show its failure lines verbatim.
 
-## 3. Review against the written rules (rules-reviewer)
+## 4. Review against the written rules (rules-reviewer)
 
 Delegate to the `agentic-sdlc:rules-reviewer` agent. Give it:
 
@@ -45,38 +78,47 @@ Delegate to the `agentic-sdlc:rules-reviewer` agent. Give it:
 `VERDICT: VIOLATIONS` stops the skill. Show the findings. `COMPLIANT WITH NOTES` goes on to
 Gate 2 with the notes shown.
 
-## 4. Draft the commit message
+## 5. Draft the commit message
 
 Follow the repo's own commit rules from `CLAUDE.md` and `AGENTS.md` (format, length,
 characters, trailers). Where they say nothing: one imperative subject line under 72
 characters, ASCII only. Base it on `$ARGUMENTS` when given.
 
-## 5. Gate 2: ask for approval, then end your turn
+If the docs-updater reported no change, the message gets a second paragraph,
+`Docs-checked: no change - <its reason>`, so the repo's docs check accepts the commit.
+
+## 6. Gate 2: ask for approval, then end your turn
 
 Show, in this order:
 
 1. **Branch** and **add-list** (exact paths), then excluded paths with the reason.
-2. **Checks:** the verifier's table.
-3. **Rules review:** the verdict and any notes.
-4. **Commit message**, exactly as it will be passed to `git commit -m`.
+2. **Docs:** the flow docs and other docs the docs-updater changed, each with its reason, or
+   its "no change" reason and the `Docs-checked:` line. Skip when step 2 did not run.
+3. **Checks:** the verifier's table.
+4. **Rules review:** the verdict and any notes.
+5. **Commit message**, exactly as it will be passed to `git commit`.
 
 Ask the human to approve or change it. End the turn there. Never commit in the same turn as
 this summary.
 
-## 6. Commit, only after approval
+## 7. Commit, only after approval
 
 On an explicit approval in the human's next message:
 
 ```
 git add -- <every path in the add-list>
-git commit -m "<approved message>"
+git commit -m "<approved subject>"
 ```
 
-If anything in the repo changed since the summary (`git status` differs), go back to step 1.
+With a `Docs-checked:` line, pass it as a second `-m`:
+`git commit -m "<approved subject>" -m "Docs-checked: no change - <reason>"`.
+
+If anything in the repo changed since the summary (`git status` differs), go back to step 1;
+run the docs-updater again only if a path outside `docs/` changed.
 If a hook or permission rule blocks the commit, report it; do not retry in another form.
 Show `git log -1 --stat` afterwards.
 
-## 7. Gate 3: never push
+## 8. Gate 3: never push
 
 Do not run `git push`. Print the command the human would run (for example
 `git push -u origin <branch>`) and say pushing needs their go.

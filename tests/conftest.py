@@ -27,6 +27,22 @@ class RepoBuilder:
     def __init__(self, root: Path):
         self.root = root
         subprocess.run(["git", "init", "-q", str(root)], check=True)
+        # CI runners have no git identity, and a user's global signing config must not apply.
+        for key, value in (("user.name", "Test"), ("user.email", "test@example.invalid"),
+                           ("commit.gpgsign", "false"), ("core.autocrlf", "false")):
+            self.git("config", key, value)
+
+    def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(self.root), *args], capture_output=True,
+                              text=True, check=check)
+
+    def stage(self, *paths: str) -> "RepoBuilder":
+        self.git("add", "-A", "--", *(paths or ["."]))
+        return self
+
+    def commit(self, message: str = "Commit") -> "RepoBuilder":
+        self.git("commit", "-q", "--no-verify", "-m", message)
+        return self
 
     def write(self, rel: str, content: str) -> "RepoBuilder":
         path = self.root / rel

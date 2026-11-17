@@ -98,6 +98,23 @@ def test_ship_skill_is_human_triggered_only():
     assert meta["disable-model-invocation"] is True  # it commits, so only a person starts it
 
 
+def test_docs_updater_edits_but_never_runs_commands():
+    meta = audit.parse_frontmatter((PLUGIN_ROOT / "agents/docs-updater.md").read_text(
+        encoding="utf-8"))
+    tools = set(audit.tool_names(meta["tools"]))
+    assert {"Edit", "Write"} <= tools
+    assert not tools & {"Bash", "PowerShell", "NotebookEdit"}
+    assert "review" not in meta["name"]  # it writes, so it must not count as a reviewer (AGT-4)
+
+
+def test_docs_setup_copies_the_check_with_one_exact_command():
+    text = (PLUGIN_ROOT / "skills/docs-setup/SKILL.md").read_text(encoding="utf-8")
+    allowed = str(audit.parse_frontmatter(text)["allowed-tools"])
+    command = 'cp "${CLAUDE_SKILL_DIR}/scripts/docs_check.py" scripts/docs_check.py'
+    assert f"Bash({command})" in allowed and command in text.split("---", 2)[2]
+    assert "Write" not in allowed and "Bash(cp *)" not in allowed
+
+
 def test_triage_skill_only_runs_its_own_script():
     text = (PLUGIN_ROOT / "skills/triage-failures/SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)

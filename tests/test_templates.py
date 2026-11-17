@@ -14,6 +14,7 @@ REAL_NAMES = {
     "gitignore.template": ".gitignore",
     "claude/settings.json.template": ".claude/settings.json",
     "claude/rules/testing.md.template": ".claude/rules/testing.md",
+    "pre-commit-config.yaml.template": ".pre-commit-config.yaml",
 }
 
 

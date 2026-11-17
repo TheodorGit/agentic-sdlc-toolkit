@@ -9,7 +9,6 @@
 | [hooks-spec.md](hooks-spec.md) | The contract for each hook script: inputs, exit codes, the cases tests must cover, known limits |
 | [agent-team-run.md](agent-team-run.md) | How an agent team built the hooks under a TaskCompleted gate: setup, task graph, gate proof, what was blocked, problems |
 | [agent-team-run/](agent-team-run/) | That run's raw record: the lead's kickoff, its verbatim log (`live-checks.md`) and one evidence file per task |
-| [plans/gap-closing.md](plans/gap-closing.md) | The current build plan: five blocks that close the gaps against a course reference kit, with a status list ticked at each STOP |
 
 Plugin components live in [`../plugins/agentic-sdlc/`](../plugins/agentic-sdlc). Working
 rules for this repo are in [`../AGENTS.md`](../AGENTS.md).

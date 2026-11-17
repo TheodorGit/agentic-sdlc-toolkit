@@ -18,9 +18,11 @@ writes down.
 | `agentic-sdlc:verifier` | agent | Runs the repo's documented checks and reports pass or fail with the output as evidence |
 | `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |
 | `/agentic-sdlc:spec` | skill | Asks the framing questions, drafts the details for review, writes a spec with checkable acceptance criteria |
-| `/agentic-sdlc:ship` | skill | Runs the checks and the rules review, then commits only after a human approves the files and message; never pushes |
+| `agentic-sdlc:docs-updater` | agent | Updates the flow docs, architecture and docs index to match a change; run by `ship`, edits nothing else |
+| `/agentic-sdlc:docs-setup` | skill + script | Writes flow docs, architecture and an index from the code and installs `docs_check.py`, a git `commit-msg` check that keeps flow docs changing with the code |
+| `/agentic-sdlc:ship` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes |
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
-| `templates/` | files | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/settings.json` and a path-scoped rule that pass the audit's setup checks |
+| `templates/` | files | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/settings.json`, a path-scoped rule that pass the audit's setup checks, and `.pre-commit-config.yaml` (gitleaks and the docs check) |
 | `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
 | `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |

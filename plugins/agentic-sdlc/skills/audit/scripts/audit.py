@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import importlib.util
 import json
 import re
 import shutil
@@ -24,6 +25,9 @@ RESERVED_PLUGIN_PREFIXES = ("claude-", "anthropic-")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 SCRIPT_REF = re.compile(r"[\w./\\${}:\"-]+\.(?:py|sh|js|mjs|cjs|ps1)\b")
 SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".tox"})
+DOCS_CHECK = Path(__file__).resolve().parents[2] / "docs-setup" / "scripts" / "docs_check.py"
+DOCS_CHECK_COPY = "scripts/docs_check.py"
+PRE_COMMIT_CONFIG = ".pre-commit-config.yaml"
 
 MANUAL_CHECKS = [
     ("MAN-1", "Memory", "CLAUDE.md holds only what Claude cannot infer from the code",
@@ -402,6 +406,79 @@ def check_hooks(repo: Repo) -> list[Result]:
     return out
 
 
+def check_git_hooks(repo: Repo) -> list[Result]:
+    # Hooks are per-clone state that a CI checkout never has, so GIT-1 is reported, not scored.
+    if not repo.is_git or not (repo.root / PRE_COMMIT_CONFIG).is_file():
+        return []
+    title = "Pre-commit hooks are installed in this clone"
+    src = "https://pre-commit.com/#install"
+    hooks_path = repo._git("config", "--get", "core.hooksPath").stdout.strip()
+    if hooks_path:
+        return [Result("GIT-1", "Git", title, MANUAL,
+                       f"core.hooksPath is set ({hooks_path}): pre-commit install refuses while "
+                       "it is; run git config --unset core.hooksPath, then pre-commit install",
+                       src)]
+    hooks_dir = Path(repo._git("rev-parse", "--git-path", "hooks").stdout.strip())
+    if not hooks_dir.is_absolute():
+        hooks_dir = repo.root / hooks_dir
+    wanted = ["pre-commit"]
+    if "commit-msg" in repo.text(PRE_COMMIT_CONFIG):
+        wanted.append("commit-msg")
+    missing = [name for name in wanted if not (hooks_dir / name).is_file()]
+    detail = (f"missing: {', '.join(missing)}; run pre-commit install" if missing
+              else f"installed: {', '.join(wanted)}")
+    return [Result("GIT-1", "Git", title, MANUAL, detail, src)]
+
+
+def _load_docs_check():
+    spec = importlib.util.spec_from_file_location("agentic_sdlc_docs_check", DOCS_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_docs(repo: Repo) -> list[Result]:
+    src = "agentic-sdlc docs-setup skill"
+    out = []
+    flows = repo.root / "docs" / "flows"
+    if flows.is_dir():
+        parse_files = _load_docs_check().parse_files
+        problems, docs = [], repo.files("docs/flows/*.md")
+        for path in docs:
+            rel = repo.rel(path)
+            try:
+                entries = parse_files(path.read_text(encoding="utf-8"))
+            except UnicodeDecodeError:
+                problems.append(f"{rel}: not UTF-8")
+                continue
+            if not entries:
+                problems.append(f"{rel}: no entries in a '## Files' section")
+            gone = [e for e in entries if not any(ch in e for ch in "*?[")
+                    and not (repo.root / e).exists()]
+            if gone:
+                problems.append(f"{rel}: missing {', '.join(gone)}")
+        out.append(Result("DOC-1", "Docs", "Flow docs list existing files",
+                          FAIL if problems else PASS,
+                          "; ".join(problems) or f"{len(docs)} flow doc(s)", src))
+    copy = repo.root / DOCS_CHECK_COPY
+    config = repo.root / PRE_COMMIT_CONFIG
+    referenced = config.is_file() and DOCS_CHECK_COPY in repo.text(PRE_COMMIT_CONFIG)
+    if copy.is_file() or referenced:
+        title = "The copied docs check matches the plugin's"
+        if not copy.is_file():
+            status, detail = FAIL, (f"{PRE_COMMIT_CONFIG} runs {DOCS_CHECK_COPY}, which is "
+                                    "missing, so every commit fails; re-run docs-setup")
+        else:
+            # git may check the copy out with CRLF line endings on Windows
+            same = (copy.read_bytes().replace(b"\r\n", b"\n")
+                    == DOCS_CHECK.read_bytes().replace(b"\r\n", b"\n"))
+            status, detail = ((PASS, "identical") if same else
+                              (FAIL, f"{DOCS_CHECK_COPY} differs from the plugin's copy; "
+                               "re-run docs-setup to update it"))
+        out.append(Result("DOC-2", "Docs", title, status, detail, src))
+    return out
+
+
 def _plugin_problems(manifest: dict) -> list[str]:
     name, version = str(manifest.get("name", "")), str(manifest.get("version", ""))
     problems = []
@@ -480,7 +557,8 @@ def check_plugin(repo: Repo, run_validate: bool) -> list[Result]:
 def audit(root: Path, run_validate: bool = True) -> list[Result]:
     repo = Repo(root)
     results = (check_memory(repo) + check_settings(repo) + check_agents(repo)
-               + check_skills(repo) + check_hooks(repo) + check_plugin(repo, run_validate))
+               + check_skills(repo) + check_hooks(repo) + check_docs(repo)
+               + check_git_hooks(repo) + check_plugin(repo, run_validate))
     results += [Result(rid, area, title, MANUAL, "", DOCS + page)
                 for rid, area, title, page in MANUAL_CHECKS]
     return results
@@ -504,7 +582,8 @@ def to_markdown(root: Path, results: list[Result]) -> str:
             detail = r.detail.replace("|", "/").replace("\n", " ")
             lines.append(f"| {r.id} | {r.area} | {r.title} | {r.status.upper()} | {detail} |")
     lines += ["", "## Manual checks (not scored)", ""]
-    lines += [f"- {r.id} {r.title} ({r.source})" for r in manual]
+    lines += [f"- {r.id} {r.title}" + (f": {r.detail}" if r.detail else "") + f" ({r.source})"
+              for r in manual]
     return "\n".join(lines) + "\n"
 
 

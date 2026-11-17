@@ -1,0 +1,19 @@
+# Copy to .pre-commit-config.yaml, then run: pre-commit install
+# (unset core.hooksPath first if it is set; pre-commit refuses to install while it is).
+default_install_hook_types: [pre-commit, commit-msg]
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+  # Blocks a commit that changes a file a docs/flows/*.md lists without staging that flow doc.
+  # Needs scripts/docs_check.py, which /agentic-sdlc:docs-setup copies; without it every
+  # commit fails, so remove this hook if the repo has no flow docs. `python` must be on PATH.
+  - repo: local
+    hooks:
+      - id: docs-check
+        name: flow docs updated with the code
+        language: system
+        entry: python scripts/docs_check.py
+        stages: [commit-msg]
+        always_run: true
