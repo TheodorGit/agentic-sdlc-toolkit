@@ -30,9 +30,6 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - Reviewer agents never get write tools (Edit, Write, NotebookEdit, Bash).
 - CI and `pytest` never call Claude and never need an API key. Runs that use Claude
   (reviewer fixtures, evals) are local only and say so in their name.
-- Nothing in this repo may name a person, client, employer or private system. Say "the owner"
-  and write home paths as `C:\Users\<user>\...`. The public GitHub handle in URLs, manifests
-  and `LICENSE` is fine.
 - A human reviews the change before every commit. Show the diff summary and the check results,
   then wait for approval; `.claude/settings.json` makes every `git commit` ask first.
 

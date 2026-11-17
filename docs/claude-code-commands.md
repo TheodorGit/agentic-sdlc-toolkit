@@ -1,7 +1,7 @@
 # Claude Code commands, by SDLC phase
 
 Source: the official command reference, https://code.claude.com/docs/en/commands, and the
-CLI reference, https://code.claude.com/docs/en/cli-reference (Claude Code 2.1.322).
+CLI reference, https://code.claude.com/docs/en/cli-reference (Claude Code 2.1.325).
 This is the working set for an AI-driven SDLC, not the full list (the reference has 100+
 commands). The course homework is to try them: the **Exercise** column is a hands-on task
 in this repo, and **Tried** is for your own notes.
@@ -35,7 +35,7 @@ Run the exercises from the repo root in a session started with
 | `/model [model]` | Switches model | Hard reasoning vs. quick edits | Switch to a smaller model for a rename, then back | |
 | `/effort [level]` | Sets reasoning effort | Raise it for design, lower it for routine work | `/effort status` | |
 | `/permissions` | Manages allow, ask and deny rules | Fewer prompts for safe commands; blocking risky ones | Find the `.env` deny rules from `.claude/settings.json` | |
-| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Run it now (no hooks yet), again after step 4 | |
+| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's three hooks: `commit_rules`, `lint_on_edit`, `team_gate` | |
 | `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
 | `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
 | `/mcp` | Manages MCP servers | Adding tools such as a browser | Run it and see which servers are connected | |
@@ -79,7 +79,10 @@ Run the exercises from the repo root in a session started with
 
 ## Agent teams (experimental)
 
-Start a team session with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude --plugin-dir
-plugins/agentic-sdlc` (Git Bash). In PowerShell, set `$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
-first. Teammates show in-process; `/list-agents` shows who can be messaged. This is build
-step 4 (homework 4).
+Start a team session from a new terminal with
+`claude --plugin-dir plugins/agentic-sdlc --settings <file>`, where the file's `env` sets
+`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` (the Task tools
+are off by default on newer models) and `AGENTIC_SDLC_TEAM_GATE=1` (turns on `team_gate`).
+Put them in `--settings` `env`, not a shell export: teammates do not inherit the shell's
+environment. Teammates show in-process; `/list-agents` shows who can be messaged. The run
+that built the hooks this way is in [agent-team-run.md](agent-team-run.md).
