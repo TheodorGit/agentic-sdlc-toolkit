@@ -207,7 +207,8 @@ directory that has no `.venv`.
 
 Lives at `plugins/agentic-sdlc/skills/docs-setup/scripts/docs_check.py`. The docs-setup skill copies
 it byte for byte to `<repo>/scripts/docs_check.py`, and pre-commit runs it at the `commit-msg` stage
-(`entry: python scripts/docs_check.py`). It blocks a commit that changes a file a flow doc lists
+(`language: python`, `entry: python scripts/docs_check.py`: pre-commit runs it in its own Python
+environment, so no `python` is needed on PATH, on any OS). It blocks a commit that changes a file a flow doc lists
 without staging that flow doc. It catches commits that skipped `/agentic-sdlc:ship`, whose
 docs-updater step keeps the flow docs current.
 

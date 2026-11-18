@@ -1,7 +1,7 @@
 # Claude Code commands, by SDLC phase
 
 Source: the official command reference, https://code.claude.com/docs/en/commands, and the
-CLI reference, https://code.claude.com/docs/en/cli-reference (Claude Code 2.1.325).
+CLI reference, https://code.claude.com/docs/en/cli-reference (Claude Code 2.1.326).
 This is the working set for an AI-driven SDLC, not the full list (the reference has 100+
 commands). Try them: the **Exercise** column is a hands-on task
 in this repo, and **Tried** is for your own notes.
@@ -17,7 +17,7 @@ Run the exercises from the repo root in a session started with
 | `/memory` | Opens `CLAUDE.md` files and auto memory for editing | Fixing a rule Claude keeps getting wrong | Open it and find which files are loaded | |
 | `/context` | Shows what fills the context window | Before a long task; when answers degrade | Run `/context all` and find `AGENTS.md` in it (it loads via the `@AGENTS.md` import) | |
 | `/doctor` | Checks the setup; `prompt-audit` flags stale or conflicting instructions | After changing settings or `CLAUDE.md` | Run `/doctor prompt-audit` | |
-| `/add-dir <path>` | Adds another working directory to the session | Work spanning two repos | Add the saas repo, then ask about its `AGENTS.md` | |
+| `/add-dir <path>` | Adds another working directory to the session | Work spanning two repos | Add another repo, then ask about its `AGENTS.md` | |
 
 ## 2. Plan
 
@@ -25,7 +25,7 @@ Run the exercises from the repo root in a session started with
 |---|---|---|---|---|
 | `/plan [description]` | Enters plan mode (read-only until you approve) | Any change bigger than a one-liner | `/plan add a test for the MEM-7 rule` and read the plan before approving | |
 | Shift+Tab | Cycles permission modes, including plan mode | Same, from the keyboard | Cycle until `plan mode on` shows | |
-| `/agents` | Lists and manages subagents | Checking which agents are available | Find the four `agentic-sdlc:` agents | |
+| (ask Claude) | Lists the subagents Claude can delegate to (the `/agents` wizard is removed) | Checking which agents are available | Ask "List the agentic-sdlc agents you can delegate to" and find all four | |
 | (agent) `agentic-sdlc:plan-reviewer` | Reviews a plan before building | After every plan | "Use agentic-sdlc:plan-reviewer on <plan file>" | |
 
 ## 3. Build
@@ -45,7 +45,7 @@ Run the exercises from the repo root in a session started with
 
 | Command | What it does | When to use it | Exercise | Tried |
 |---|---|---|---|---|
-| `/agentic-sdlc:audit [repo]` | Scores a repo against the best practices | Before and after improving a repo | Run it on this repo, then on the saas repo | |
+| `/agentic-sdlc:audit [repo]` | Scores a repo against the best practices | Before and after improving a repo | Run it on this repo, then on another repo | |
 | `/agentic-sdlc:docs-setup` | Writes flow docs, architecture and an index from the code, installs the docs check | Once per repo, before the first feature | In a scratch copy of a small app: run it, read one flow doc's `## Files`, run `pre-commit install`, change a listed file and try to commit without the doc | |
 | (agent) `agentic-sdlc:verifier` | Runs the documented checks, reports with evidence | Before saying "done" | "Use agentic-sdlc:verifier on this repo" | |
 | (agent) `agentic-sdlc:rules-reviewer` | Checks a diff against the repo's written rules | Before committing | Give it `git diff` output of a small change | |
@@ -74,7 +74,7 @@ Run the exercises from the repo root in a session started with
 | `--allowedTools`, `--max-turns`, `--max-budget-usd` | Bound a headless run | Every unattended run | Re-run the above with `--max-turns 5` | |
 | `--plugin-dir <path>` | Loads a plugin folder for one session | Developing a plugin | Already used for every exercise here | |
 | `claude plugin validate --strict <path>` | Validates manifests and components | Before every release | Run it on `.` and on `plugins/agentic-sdlc` | |
-| `claude plugin marketplace add` / `install` | Adds a marketplace, installs a plugin | Using a plugin for real | Step 6 of the build plan | |
+| `claude plugin marketplace add` / `install` | Adds a marketplace, installs a plugin | Using a plugin for real | In a test repo: add the marketplace, install `agentic-sdlc`, run `/agentic-sdlc:audit` | |
 | `/loop [interval] [prompt]` | Repeats a prompt while the session is open | Polling, babysitting a job | `/loop 5m check whether pytest passes` (then stop it) | |
 | `/schedule` | Cloud scheduled routines | Recurring unattended jobs | Read only; not needed here | |
 
@@ -85,5 +85,4 @@ Start a team session from a new terminal with
 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` (the Task tools
 are off by default on newer models) and `AGENTIC_SDLC_TEAM_GATE=1` (turns on `team_gate`).
 Put them in `--settings` `env`, not a shell export: teammates do not inherit the shell's
-environment. Teammates show in-process; `/list-agents` shows who can be messaged. The run
-that built the hooks this way is in [agent-team-run.md](agent-team-run.md).
+environment. Teammates show in-process; `/list-agents` shows who can be messaged.

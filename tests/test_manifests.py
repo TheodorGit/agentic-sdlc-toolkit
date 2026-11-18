@@ -115,6 +115,44 @@ def test_docs_setup_copies_the_check_with_one_exact_command():
     assert "Write" not in allowed and "Bash(cp *)" not in allowed
 
 
+def _components():
+    paths = sorted((PLUGIN_ROOT / "agents").glob("*.md"))
+    paths += sorted((PLUGIN_ROOT / "skills").glob("*/SKILL.md"))
+    return [(p, audit.parse_frontmatter(p.read_text(encoding="utf-8"))) for p in paths]
+
+
+def test_descriptions_are_in_third_person():
+    # Anthropic's skill authoring guide: "Always write in third person."
+    bad = [f"{p.parent.name}/{p.name}: {meta['description'].split()[0]}"
+           for p, meta in _components() if not meta["description"].split()[0].endswith("s")]
+    assert not bad, bad
+
+
+def test_every_agent_inherits_the_session_model():
+    bad = [p.name for p, meta in _components() if p.parent.name == "agents"
+           and meta.get("model") != "inherit"]
+    assert not bad, bad
+
+
+def test_skill_script_commands_are_allowed_in_both_shells():
+    # Claude on Windows may run the same python command with the Bash or the PowerShell tool.
+    for path, meta in _components():
+        allowed = [a.strip() for a in str(meta.get("allowed-tools", "")).split("), ")]
+        for entry in allowed:
+            if entry.startswith("Bash(python") and "${CLAUDE_SKILL_DIR}" in entry:
+                twin = "PowerShell(" + entry[len("Bash("):]
+                assert any(a.rstrip(")") == twin.rstrip(")") for a in allowed), (path, entry)
+
+
+def test_audit_skill_only_runs_its_own_script_and_never_edits():
+    meta = audit.parse_frontmatter((PLUGIN_ROOT / "skills/audit/SKILL.md").read_text(
+        encoding="utf-8"))
+    allowed, disallowed = str(meta["allowed-tools"]), str(meta["disallowed-tools"])
+    assert 'Bash(python "${CLAUDE_SKILL_DIR}/scripts/audit.py" *)' in allowed
+    assert "Bash(python *)" not in allowed and "Write" not in allowed
+    assert {"Edit", "Write", "NotebookEdit"} <= {t.strip() for t in disallowed.split(",")}
+
+
 def test_triage_skill_only_runs_its_own_script():
     text = (PLUGIN_ROOT / "skills/triage-failures/SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)

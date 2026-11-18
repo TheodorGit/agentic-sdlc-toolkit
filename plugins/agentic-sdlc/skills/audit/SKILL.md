@@ -1,8 +1,9 @@
 ---
 name: audit
-description: Score a repository against Claude Code best practices (CLAUDE.md and AGENTS.md, shared settings and permissions, agents, skills, hooks, plugin manifests) and explain the gaps in priority order. Use when asked to audit, check, score or review a repo's Claude Code or AI-SDLC setup, or before and after improving it.
+description: Scores a repository against Claude Code best practices (CLAUDE.md and AGENTS.md, shared settings and permissions, agents, skills, hooks, plugin manifests) and explains the gaps in priority order. Use when asked to audit, check, score or review a repo's Claude Code or AI-SDLC setup, or before and after improving it.
 argument-hint: "[repo-path]"
-allowed-tools: Bash(python *), Read, Glob, Grep
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/audit.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/audit.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/audit.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/audit.py" *), Read, Glob, Grep
+disallowed-tools: Edit, Write, NotebookEdit
 ---
 
 # Audit a repo's Claude Code setup
@@ -14,7 +15,8 @@ allowed-tools: Bash(python *), Read, Glob, Grep
    python "${CLAUDE_SKILL_DIR}/scripts/audit.py" <target> --json
    ```
 
-   If `python` is not found, try `python3`. The script uses only the standard library.
+   Run it alone, exactly as written (only this command is pre-approved). If `python` is not
+   found, use `python3`. The script uses only the standard library.
 3. Report in this shape:
    - **Score** line exactly as the script computed it (passed/scored and percent). The
      score counts only checks a file can show; never fold manual items into it.
@@ -30,7 +32,7 @@ allowed-tools: Bash(python *), Read, Glob, Grep
      | MEM-4, MEM-5 | `AGENTS.md.template` | `AGENTS.md` |
      | MEM-6, SET-2 | `gitignore.template` (merge into an existing one) | `.gitignore` |
      | MEM-7 | `claude/rules/testing.md.template` | `.claude/rules/testing.md` |
-     | SET-1, SET-3 | `claude/settings.json.template` (merge into an existing one) | `.claude/settings.json` |
+     | SET-1, SET-3, SET-4 | `claude/settings.json.template` (merge into an existing one) | `.claude/settings.json` |
      | (no pre-commit config yet) | `pre-commit-config.yaml.template` | `.pre-commit-config.yaml` |
 
      `CLAUDE.local.md.example` is a starting point for personal notes (`CLAUDE.local.md`).

@@ -39,6 +39,10 @@ Rules:
   only: describe a file in plain words after the path ("login and logout"), never with backticked
   function names, which the script would read as paths. List the files a change to the flow would
   touch, not every import.
+- Files every flow passes through (route mounting, the app's route table, a shared page shell)
+  are described in `architecture.md`, not listed in any flow's `## Files`. Listed in many flows,
+  a change to them passes the check as soon as any one of those docs is staged, which ties it to
+  no flow in particular. The trade-off: `scripts/docs_check.py` does not check those files.
 - Leave out `## API calls` when the flow has none. Keep the other headings, writing "None" if empty.
 - Write what the code does now. Mark anything you inferred but did not see in the code
   "(unverified)", for example runtime behaviour you did not run.

@@ -31,8 +31,6 @@ path and fill in the `<...>` lines:
 | `claude/rules/testing.md.template` | `.claude/rules/testing.md` (loads only for `tests/**`) |
 | `pre-commit-config.yaml.template` | `.pre-commit-config.yaml` (gitleaks and the docs check; then run `pre-commit install`) |
 
-Live checks of the skills ran on Claude Sonnet and Opus.
-
 Install:
 
 ```

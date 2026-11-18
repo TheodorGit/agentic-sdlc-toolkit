@@ -3,7 +3,7 @@
 from conftest import ROOT, audit
 
 GOOD_SETTINGS = {
-    "permissions": {"deny": ["Read(./.env)", "Read(./.env.*)"]},
+    "permissions": {"deny": ["Read(./.env)", "Read(./.env.local)", "Read(./.env.*.local)"]},
 }
 REVIEWER = "---\nname: x-reviewer\ndescription: Reviews.\ntools: Read, Grep\nmodel: inherit\n---\n"
 
@@ -82,8 +82,26 @@ def test_settings_checks_pass_with_good_settings(repo):
 def test_env_deny_needs_both_forms(repo):
     repo.json(".claude/settings.json", {"permissions": {"deny": ["Read(./.env)"]}})
     assert repo.results()["SET-3"].status == "fail"
-    repo.json(".claude/settings.json", {"permissions": {"deny": ["Read(./.env*)"]}})
+    repo.json(".claude/settings.json", {"permissions": {"deny": ["Read(./.env)",
+                                                                 "Read(./.env.local)"]}})
     assert repo.results()["SET-3"].status == "pass"
+
+
+def test_env_deny_glob_that_blocks_the_example_fails(repo):
+    for broad in (["Read(./.env*)"], ["Read(./.env)", "Read(./.env.*)"]):
+        repo.json(".claude/settings.json", {"permissions": {"deny": broad}})
+        r = repo.results()["SET-3"]
+        assert r.status == "fail" and ".env.example" in r.detail, broad
+
+
+def test_plans_directory_must_be_inside_the_repo(repo):
+    assert repo.json(".claude/settings.json", GOOD_SETTINGS).results()["SET-4"].status == "fail"
+    for bad in ("C:/Users/x/plans", "/abs/plans", "../outside", ""):
+        repo.json(".claude/settings.json", {**GOOD_SETTINGS, "plansDirectory": bad})
+        assert repo.results()["SET-4"].status == "fail", bad
+    repo.json(".claude/settings.json", {**GOOD_SETTINGS, "plansDirectory": "docs/plans"})
+    r = repo.results()["SET-4"]
+    assert r.status == "pass" and r.detail == "plansDirectory: docs/plans"
 
 
 def test_invalid_settings_json_fails(repo):

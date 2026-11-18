@@ -1,8 +1,8 @@
 ---
 name: triage-failures
-description: Group a test run's failures by root cause and write a short triage report (actual vs expected, screenshot, evidence, scope), with optional defect drafts. Reads JUnit XML, Playwright, Jest and pytest-json-report JSON and Allure results; other formats through a small JSON. Use when asked to triage, group or explain failing tests.
+description: Groups a test run's failures by root cause and writes a short triage report (actual vs expected, screenshot, evidence, scope), with optional defect drafts. Reads JUnit XML, Playwright, Jest and pytest-json-report JSON and Allure results; other formats through a small JSON. Use when asked to triage, group or explain failing tests.
 argument-hint: "[run output: JUnit XML, report JSON or results folder] [report path]"
-allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/triage.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/triage.py" *), Read, Glob, Grep
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/triage.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/triage.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/triage.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/triage.py" *), Read, Glob, Grep
 disallowed-tools: Edit, NotebookEdit
 ---
 
@@ -17,7 +17,7 @@ script wrote. Never commit or push.
 by `triage.py`, never run on its own. If `python` is not found, use `python3` in every
 command.
 
-Run each command exactly as shown, as its own Bash call: nothing chained with `;`, `&&` or
+Run each command exactly as shown, as its own shell call: nothing chained with `;`, `&&` or
 `|`, and no `cd`, `echo` or `ls` added. Only these exact commands are pre-approved; anything
 added makes the call need a permission. A non-zero exit code is shown in the tool result.
 Read files with the Read tool, find them with Glob and Grep, never with Bash. For part of

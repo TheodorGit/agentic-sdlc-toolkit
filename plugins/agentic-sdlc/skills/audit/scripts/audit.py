@@ -230,11 +230,32 @@ def check_settings(repo: Repo) -> list[Result]:
                           "" if ok else "personal overrides could be committed", src))
     deny = settings.get("permissions", {}).get("deny", [])
     covered = _deny_covers(deny, ".env") and _deny_covers(deny, ".env.local")
-    out.append(Result("SET-3", "Settings", "Secrets are read-denied (.env and .env.local)",
-                      PASS if covered else FAIL,
-                      "" if covered else 'add "Read(./.env)", "Read(./.env.local)" and the other '
-                      "secret .env files to permissions.deny (not .env.example, which is "
-                      "shared)", DOCS + "permissions"))
+    # A Read deny also blocks Edit and Write, so a broad glob locks out the shared example file.
+    blocks_example = _deny_covers(deny, ".env.example")
+    if not covered:
+        detail = ('add "Read(./.env)", "Read(./.env.local)" and the other secret .env files to '
+                  "permissions.deny (not .env.example, which is shared)")
+    elif blocks_example:
+        detail = ("a deny rule also matches .env.example, so Claude cannot read or write the "
+                  "shared example file; deny the secret .env files by name instead of a glob "
+                  "such as Read(./.env.*)")
+    else:
+        detail = ""
+    out.append(Result("SET-3", "Settings",
+                      "Secrets are read-denied (.env and .env.local), .env.example is not",
+                      PASS if covered and not blocks_example else FAIL, detail,
+                      DOCS + "permissions"))
+    plans = settings.get("plansDirectory")
+    inside = False
+    if isinstance(plans, str) and plans.strip() and not Path(plans).is_absolute():
+        target = (repo.root / plans).resolve()
+        inside = target == repo.root or repo.root in target.parents
+    out.append(Result("SET-4", "Settings", "Plan mode saves plans in the repo",
+                      PASS if inside else FAIL,
+                      f"plansDirectory: {plans}" if inside else
+                      'add "plansDirectory": "docs/plans" (a path inside the repo), so plans '
+                      "are reviewed and committed with the change instead of staying in "
+                      "~/.claude/plans/", src))
     return out
 
 

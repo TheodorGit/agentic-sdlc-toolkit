@@ -43,3 +43,14 @@ Gate 2 and Gate 3 are each held twice: by the `ship` skill, which never commits 
 turn as its summary and never pushes, and by `ask` permission rules in
 `.claude/settings.json`, which make Claude Code ask before any `git commit` or `git push`
 whatever started it.
+
+## Agent teams with `team_gate`
+
+Agent teams are experimental (https://code.claude.com/docs/en/agent-teams). Start a team session
+from a new terminal with `claude --plugin-dir plugins/agentic-sdlc --settings <file>`, where the
+file's `env` sets `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` and
+`AGENTIC_SDLC_TEAM_GATE=1`; teammates do not inherit shell exports. Give the lead a task list in
+which every file has one owner, so no two teammates edit the same file. With the gate on, a task
+completes only when `docs/agent-team-run/evidence/task-<id>.md` names the task, the verification
+command, `Exit code: 0` and its output; the format and every blocked case are in
+[hooks-spec.md](hooks-spec.md).

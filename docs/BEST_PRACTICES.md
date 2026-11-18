@@ -24,6 +24,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Keep `.claude/settings.local.json` git-ignored | Personal overrides stay local | settings | SET-2 |
 | Read-deny the secret files by name (`.env`, `.env.local`, `.env.*.local`, `.env.production`, ...), not `.env.*` | A Read deny also blocks Edit and Write, so `.env.*` would also lock out the shared `.env.example` | permissions | SET-3, `templates/claude/settings.json.template` |
 | `ask` rules on `git commit` and every `git push` form (bare and `-C`, Bash and PowerShell) | Claude Code asks before the commit or push whatever the prompt says | permissions | `tests/test_manifests.py`, `tests/test_templates.py` |
+| Set `plansDirectory` to a folder in the repo (`docs/plans`) | Plan mode otherwise saves plans in `~/.claude/plans/`, where they are never reviewed with the change or shared | settings | SET-4, `templates/claude/settings.json.template` |
 | Start a repo from templates that already pass these checks | Setup gaps are fixed by copying, not by writing from memory | project rule | `templates/` (`tests/test_templates.py`), pointed to by `/agentic-sdlc:audit` |
 
 ## Subagents
@@ -32,7 +33,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 |---|---|---|---|
 | Every agent has `name` and a specific `description` | Delegation matches on the description | sub-agents | AGT-1 |
 | Restrict tools (`tools` or `disallowedTools`) | Enforced by Claude Code, not by the prompt | sub-agents | AGT-2 |
-| Choose `model` per job (`haiku` for mechanical work; `inherit` is a deliberate choice) | Cost and quality | sub-agents | AGT-3 |
+| Set `model` explicitly; `inherit` uses the session's model, so the person picks per job (plan and review on Opus, execution on Sonnet) | Cost and quality | sub-agents | AGT-3 |
 | Reviewers get no write tools | A reviewer that can edit stops being a reviewer | best-practices | AGT-4 |
 | Restate rules in the delegation prompt | Subagents do not inherit the conversation | sub-agents | agent prompts |
 
@@ -98,7 +99,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 |---|---|---|---|
 | Enable with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` only for team sessions | While on, every subagent call launches as a teammate instead | agent-teams | `CLAUDE.md` (not in shared settings) |
 | `teammateMode: "in-process"` where split panes are unavailable (Windows) | Works in any terminal | agent-teams | `.claude/settings.json` |
-| 3-5 teammates; never two on the same file | Avoids conflicting edits | agent-teams | file ownership in the team run ([agent-team-run.md](agent-team-run.md)) |
+| 3-5 teammates; never two on the same file | Avoids conflicting edits | agent-teams | one owner per file in the team's task list (`docs/AI_SDLC.md`) |
 | Gate `TaskCompleted` / `TeammateIdle` with hooks | Quality gates for teammates | agent-teams | `team_gate.py` (opt-in with `AGENTIC_SDLC_TEAM_GATE=1`) |
 
 ## Security

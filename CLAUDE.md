@@ -15,7 +15,7 @@
   `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` (Task tools are
   off by default on newer models) and `AGENTIC_SDLC_TEAM_GATE=1` (turns on `team_gate`).
   Use `--settings` env, not shell exports: teammates do not inherit the shell's env.
-  `teammateMode` is set to in-process in settings. See `docs/agent-team-run.md`.
+  `teammateMode` is set to in-process in settings.
 - Use acceptEdits, not auto mode, for writes under `plugins/agentic-sdlc/` while the session
   loads it with `--plugin-dir`: auto mode has refused such writes with "no verdict", even with
   an exact-path allow rule, while the same write passed with the plugin not loaded (probe in

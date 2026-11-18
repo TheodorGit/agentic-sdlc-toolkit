@@ -6,7 +6,7 @@ and changes, a verifier that proves results with command output, a skill that sc
 any repository against the best practices, and hooks that enforce the rules a team
 writes down.
 
-> Status: work in progress. Built step by step, and every component is checked in a real
+> Status: work in progress. Every component is checked in a real
 > session before it counts as done (see [docs/verification-log.md](docs/verification-log.md)).
 
 ## What is in it
@@ -26,9 +26,6 @@ writes down.
 | `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
 | `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |
-
-The hooks were built by an agent team under that gate; see
-[docs/agent-team-run.md](docs/agent-team-run.md).
 
 ## Install
 

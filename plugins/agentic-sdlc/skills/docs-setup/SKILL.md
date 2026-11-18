@@ -1,6 +1,6 @@
 ---
 name: docs-setup
-description: Write a repo's docs from its code - one flow doc per user flow (each listing its files), docs/architecture.md, a docs index and, for a UI, a design brief - and install the git check that makes flow docs change with the code. Use when asked to set up, bootstrap or generate project docs or flow docs, or when the audit reports DOC-2. Never commits and never overwrites a doc.
+description: Writes a repo's docs from its code - one flow doc per user flow (each listing its files), docs/architecture.md, a docs index and, for a UI, a design brief - and installs the git check that makes flow docs change with the code. Use when asked to set up, bootstrap or generate project docs or flow docs, or when the audit reports DOC-2. Never commits and never overwrites a doc.
 allowed-tools: Read, Glob, Grep, Bash(mkdir -p scripts), Bash(cp "${CLAUDE_SKILL_DIR}/scripts/docs_check.py" scripts/docs_check.py)
 ---
 
@@ -72,13 +72,24 @@ that changes a file a flow doc lists unless that flow doc is staged too, or the 
    `commit-msg` in `default_install_hook_types` (add the key with `[pre-commit, commit-msg]` if
    it is missing).
 
-Then tell the user to run `pre-commit install` themselves. If `git config --get core.hooksPath`
-prints anything, they must unset it first (`git config --unset core.hooksPath`): pre-commit
-refuses to install while it is set. The hook runs `python` from PATH.
+3. Find pre-commit. Glob `.venv/Scripts/pre-commit*` and `.venv/bin/pre-commit`, and Grep the
+   repo's dev dependency list (`requirements-dev.txt`, the dev group in `pyproject.toml`) for
+   `pre-commit`. If neither finds it, it is not set up for this repo: recommend adding
+   `pre-commit` to that dev dependency list, so the repo's tooling stays in one place, and give
+   `pipx install pre-commit` as the alternative for a repo with no such list. Say which you
+   found; never install it yourself.
+
+Then tell the user to run `pre-commit install` themselves (from the venv, e.g.
+`.venv/Scripts/pre-commit install`, when that is where it lives); its first commit downloads the
+hook tools, such as gitleaks. If `git config --get core.hooksPath` prints anything, they must
+unset it first (`git config --unset core.hooksPath`): pre-commit refuses to install while it is
+set.
 
 ## 6. Report
 
 - Files written, and files that already existed and were left alone.
 - Every item marked "(unverified)", with its flow doc.
+- Where pre-commit was found, or how to add it (step 5.3), and that the install line in
+  `AGENTS.md` (Commands) should end with the hook install, e.g. `.venv/Scripts/pre-commit install`.
 - Next steps: review the docs, run `pre-commit install`, then commit with `/agentic-sdlc:ship`
   (from then on, ship's docs-updater step keeps the flow docs current).

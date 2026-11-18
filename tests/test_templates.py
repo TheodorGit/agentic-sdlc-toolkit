@@ -42,7 +42,7 @@ def test_set_up_repo_passes_memory_and_settings_checks(repo):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(TEMPLATES / template, target)
     results = repo.results()
-    wanted = [f"MEM-{n}" for n in range(1, 8)] + [f"SET-{n}" for n in range(1, 4)]
+    wanted = [f"MEM-{n}" for n in range(1, 8)] + [f"SET-{n}" for n in range(1, 5)]
     failing = {rid: results[rid].detail for rid in wanted if results[rid].status != "pass"}
     assert not failing, failing
 

@@ -28,5 +28,6 @@
   "attribution": {
     "commit": "",
     "pr": ""
-  }
+  },
+  "plansDirectory": "docs/plans"
 }

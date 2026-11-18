@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Commit the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
+description: Commits the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
 argument-hint: "[what the change does, used for the commit message]"
 disable-model-invocation: true
 allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare)
@@ -54,7 +54,8 @@ them" and go to step 3.
    Exit 2 is an error: stop and show it. If `python` is not found, use `python3` in both
    commands. If either command asks for approval, that is expected after a subagent has run:
    ask the human to approve it.
-4. Keep the agent's last line (`Docs: changed ...` or `Docs: no change - <reason>`) for Gate 2.
+4. Keep the agent's last two lines (`Read: ...`, then `Docs: changed ...` or
+   `Docs: no change - <reason>`) for Gate 2.
    If it changed files, go back to step 1 to rebuild the add-list and diff, without running the
    docs-updater again.
 
@@ -91,7 +92,9 @@ If the docs-updater reported no change, the message gets a second paragraph,
 
 Show, in this order:
 
-1. **Branch** and **add-list** (exact paths), then excluded paths with the reason.
+1. **Branch** and **add-list** (exact paths), then excluded paths with the reason. List any
+   `docs/plans/` paths again on their own line, so the human checks them for home folder paths
+   before they are committed.
 2. **Docs:** the flow docs and other docs the docs-updater changed, each with its reason, or
    its "no change" reason and the `Docs-checked:` line. Skip when step 2 did not run.
 3. **Checks:** the verifier's table.

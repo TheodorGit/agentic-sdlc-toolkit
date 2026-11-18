@@ -8,7 +8,7 @@ noting it elsewhere.
 <One or two sentences: what the project does and where the main code lives.>
 
 ## Commands
-- Install: `<command>`
+- Install: `<command>`, then `pre-commit install` once per clone (git hooks)
 - Lint: `<command>`
 - Tests: `<command>`
 - Run locally: `<command>`

@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Ask the user the few questions that frame a feature or product, draft the details for them to review, then write a short spec with checkable acceptance criteria, labelled assumptions and open questions. Use when asked to spec, scope or define requirements for something before planning it.
+description: Asks the user the few questions that frame a feature or product, drafts the details for them to review, then writes a short spec with checkable acceptance criteria, labelled assumptions and open questions. Use when asked to spec, scope or define requirements for something before planning it.
 argument-hint: "[topic, e.g. a small todo API]"
 ---
 

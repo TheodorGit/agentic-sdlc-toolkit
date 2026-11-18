@@ -2,8 +2,11 @@
 
 ## Claude Code specifics
 - Plans go through the `agentic-sdlc:plan-reviewer` agent before any build step starts.
-- Commit with `/agentic-sdlc:ship`: it runs the checks and the rules review and commits only
-  after a human approves. It never pushes.
+- Plan mode saves plans in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is
+  committed with the change it describes and uses repo-relative paths, never a home folder path.
+- When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:ship`. Only a
+  person can start it; it runs the checks and the rules review, commits after the user approves,
+  and never pushes.
 - When tests fail, run `/agentic-sdlc:triage-failures` on the run output before fixing.
 - <Claude-only lines go here: plugins or MCP servers to load, permission mode for this repo,
   anything other coding agents do not need. Everything shared belongs in AGENTS.md.>
