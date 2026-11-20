@@ -92,14 +92,16 @@ If the docs-updater reported no change, the message gets a second paragraph,
 
 Show, in this order:
 
-1. **Branch** and **add-list** (exact paths), then excluded paths with the reason. List any
-   `docs/plans/` paths again on their own line, so the human checks them for home folder paths
-   before they are committed.
-2. **Docs:** the flow docs and other docs the docs-updater changed, each with its reason, or
+1. **Branch** and **add-list** (exact paths), then excluded paths with the reason.
+2. **Plans:** always shown. Each `docs/plans/` path in the add-list on its own line. Then
+   search those files with Grep, case-insensitive, for home folder paths (pattern
+   `[a-z]:[\\/]users[\\/]|/home/|/users/`) and list each hit as `path:line: text`, or write
+   `no home folder paths found`. With no plan in the add-list, write `Plans: none`.
+3. **Docs:** the flow docs and other docs the docs-updater changed, each with its reason, or
    its "no change" reason and the `Docs-checked:` line. Skip when step 2 did not run.
-3. **Checks:** the verifier's table.
-4. **Rules review:** the verdict and any notes.
-5. **Commit message**, exactly as it will be passed to `git commit`.
+4. **Checks:** the verifier's table.
+5. **Rules review:** the verdict and any notes.
+6. **Commit message**, exactly as it will be passed to `git commit`.
 
 Ask the human to approve or change it. End the turn there. Never commit in the same turn as
 this summary.
