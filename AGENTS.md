@@ -40,8 +40,8 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - Rules say how work is done: `AGENTS.md` and `CLAUDE.md`.
 - Intent docs say what was decided and why, before the code: `docs/plans/`. They describe a
   target and are not edited to match the code after the commit that built them.
-- Logs record what happened: add a new entry rather than rewrite an old one; a note that an
-  entry was later fixed is fine. `docs/verification-log.md`.
+- Logs record what happened: add a new entry rather than rewrite an old one; a note added to
+  an old entry, such as its cause or its fix, is fine. `docs/verification-log.md`.
 
 ## Style
 - Plain ASCII in code. No em dashes in code or commit messages.
