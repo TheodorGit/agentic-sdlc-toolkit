@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Claude Code best practices as working parts: plan and rules reviewers, a verifier, a repo audit with setup templates, spec, ship and failure-triage workflows, flow docs kept current by a docs updater and a git docs check, and guard hooks for an AI-driven SDLC.",
   "author": {
     "name": "TheodorGit"
