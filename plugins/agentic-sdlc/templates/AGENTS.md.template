@@ -20,9 +20,22 @@ noting it elsewhere.
 - A human reviews the change before every commit; nothing is pushed without their go.
 - <Project rules: architecture boundaries, what not to touch, how to add a dependency.>
 
+## Docs
+- Reference docs say what the project does now and change with the code: `README.md`,
+  `docs/architecture.md`, `docs/flows/` and the docs index.
+- Rules say how work is done: `AGENTS.md`, `CLAUDE.md` and `.claude/rules/`.
+- The design brief (`docs/design-brief.md`) is the UI direction in force now; agents
+  change it only when the human asks.
+- Intent docs say what was decided and why, before the code: `docs/spec/` and
+  `docs/plans/`. They describe a target and are not edited to match the code after the
+  commit that built them.
+- Logs record what happened: add a new entry rather than rewrite an old one; a note that
+  an entry was later fixed is fine. <log files, if any>
+- <Any other doc this repo keeps, under the kind it belongs to.>
+
 ## Style
 - <Language and formatting rules the linter does not enforce.>
 - Comment only a reason the code cannot show.
 - Don't narrate. Report outcomes, decisions needed and blockers.
-- Code, comments and docs state what is true now; history lives in git.
+- Code, comments and reference docs state what is true now; history lives in git.
 - Commit messages: one subject line, imperative.

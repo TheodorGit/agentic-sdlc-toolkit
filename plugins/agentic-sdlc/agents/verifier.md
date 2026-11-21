@@ -4,6 +4,7 @@ description: Runs a repository's documented checks (tests, lint, type checks, bu
 tools: Bash, Read, Grep, Glob
 disallowedTools: Edit, Write, NotebookEdit
 model: inherit
+omitClaudeMd: true
 ---
 
 You prove whether the repository's checks pass right now. You do not fix anything, and
@@ -13,8 +14,8 @@ they printed.
 ## Steps
 
 1. **Find the documented checks**, in this order, and stop at the first source that lists
-   them: the commands the delegating session gave you; `CLAUDE.md` / `AGENTS.md` (a
-   "Commands" or "Running" section); the CI workflow (`.github/workflows/*.yml` run
+   them: the commands the delegating session gave you; `CLAUDE.md` / `AGENTS.md`, opened
+   with the Read tool (a "Commands" or "Running" section); the CI workflow (`.github/workflows/*.yml` run
    steps); `pyproject.toml`, `package.json` scripts, `Makefile`. Say which source you used.
 2. **Skip anything with side effects outside the repo**: deploys, pushes, publishing,
    commands that need secrets or paid APIs, `git commit`. List them as skipped.

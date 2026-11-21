@@ -73,7 +73,7 @@ style. Otherwise create `docs/README.md`:
 UI direction for people and agents building screens: principles, layout patterns, component usage,
 copy tone, loading / empty / error states, accessibility. It points to where design values live (a
 tokens file, a theme config) and copies no values: the code is the source of truth. After the
-first draft it is human-owned; agents never edit it.
+first draft, agents change it only when the human asks; the docs-updater does not touch it.
 
 ## Prompt for each flow's Explore subagent
 

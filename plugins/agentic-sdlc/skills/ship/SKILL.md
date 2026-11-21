@@ -83,10 +83,16 @@ Gate 2 with the notes shown.
 
 Follow the repo's own commit rules from `CLAUDE.md` and `AGENTS.md` (format, length,
 characters, trailers). Where they say nothing: one imperative subject line under 72
-characters, ASCII only. Base it on `$ARGUMENTS` when given.
+characters, ASCII only. Base it on `$ARGUMENTS` when given. Add a trailer (such as
+`Co-Authored-By:`) only when the repo's rules, the human or Claude Code's own commit
+attribution guidance for this session ask for one; never on your own.
 
-If the docs-updater reported no change, the message gets a second paragraph,
-`Docs-checked: no change - <its reason>`, so the repo's docs check accepts the commit.
+When step 2 ran and the add-list holds no file under `docs/flows/`, the message gets a
+second paragraph, `Docs-checked: <reason>`, so the repo's docs check accepts the commit. The
+reason is the last docs-updater run's "no change" reason, or
+`flow docs unchanged; docs-updater changed <paths>` when a run changed only other docs.
+Decide this from the add-list, not from the last run alone: after a loop-back the last run
+may report no change while the commit stages flow docs an earlier run changed.
 
 ## 6. Gate 2: ask for approval, then end your turn
 
@@ -95,10 +101,12 @@ Show, in this order:
 1. **Branch** and **add-list** (exact paths), then excluded paths with the reason.
 2. **Plans:** always shown. Each `docs/plans/` path in the add-list on its own line. Then
    search those files with Grep, case-insensitive, for home folder paths (pattern
-   `[a-z]:[\\/]users[\\/]|/home/|/users/`) and list each hit as `path:line: text`, or write
-   `no home folder paths found`. With no plan in the add-list, write `Plans: none`.
-3. **Docs:** the flow docs and other docs the docs-updater changed, each with its reason, or
-   its "no change" reason and the `Docs-checked:` line. Skip when step 2 did not run.
+   `[a-z]:[\\/]users[\\/]|/home/|/users/|~[\\/]|\$home|%userprofile%`) and list each hit as
+   `path:line: text`, or write `no home folder paths found`. With no plan in the add-list,
+   write `Plans: none`.
+3. **Docs:** the docs every docs-updater run in this ship changed, each with its reason, or
+   the "no change" reason; then the `Docs-checked:` line if step 5 added one. Skip when step 2
+   did not run.
 4. **Checks:** the verifier's table.
 5. **Rules review:** the verdict and any notes.
 6. **Commit message**, exactly as it will be passed to `git commit`.
@@ -116,7 +124,7 @@ git commit -m "<approved subject>"
 ```
 
 With a `Docs-checked:` line, pass it as a second `-m`:
-`git commit -m "<approved subject>" -m "Docs-checked: no change - <reason>"`.
+`git commit -m "<approved subject>" -m "Docs-checked: <reason>"`.
 
 If anything in the repo changed since the summary (`git status` differs), go back to step 1;
 run the docs-updater again only if a path outside `docs/` changed.

@@ -364,3 +364,16 @@ def test_toolkit_scores_100_on_itself():
     results = audit.audit(ROOT, run_validate=False)
     failing = [f"{r.id}: {r.detail}" for r in results if r.status == "fail"]
     assert not failing, failing
+
+
+def test_git2_fails_outside_a_git_repo(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    (tmp_path / "CLAUDE.md").write_text("# notes\n", encoding="utf-8")
+    results = audit.audit(tmp_path, run_validate=False)
+    r = {x.id: x for x in results}["GIT-2"]
+    assert r.status == "fail" and "git init" in r.detail
+    assert audit.score(results)[2] < 100
+
+
+def test_git2_passes_in_a_git_repo(repo):
+    assert repo.results()["GIT-2"].status == "pass"

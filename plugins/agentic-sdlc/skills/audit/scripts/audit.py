@@ -427,9 +427,18 @@ def check_hooks(repo: Repo) -> list[Result]:
     return out
 
 
+def check_git(repo: Repo) -> list[Result]:
+    title, src = "The folder is a git repository", "https://git-scm.com/docs/git-init"
+    if not repo.is_git:
+        return [Result("GIT-2", "Git", title, FAIL,
+                       "not a git repository: run git init; MEM-3, MEM-5, MEM-6 and SET-2 check "
+                       "what git ignores and are skipped until then", src)]
+    return [Result("GIT-2", "Git", title, PASS, "git work tree", src), *check_git_hooks(repo)]
+
+
 def check_git_hooks(repo: Repo) -> list[Result]:
     # Hooks are per-clone state that a CI checkout never has, so GIT-1 is reported, not scored.
-    if not repo.is_git or not (repo.root / PRE_COMMIT_CONFIG).is_file():
+    if not (repo.root / PRE_COMMIT_CONFIG).is_file():
         return []
     title = "Pre-commit hooks are installed in this clone"
     src = "https://pre-commit.com/#install"
@@ -579,7 +588,7 @@ def audit(root: Path, run_validate: bool = True) -> list[Result]:
     repo = Repo(root)
     results = (check_memory(repo) + check_settings(repo) + check_agents(repo)
                + check_skills(repo) + check_hooks(repo) + check_docs(repo)
-               + check_git_hooks(repo) + check_plugin(repo, run_validate))
+               + check_git(repo) + check_plugin(repo, run_validate))
     results += [Result(rid, area, title, MANUAL, "", DOCS + page)
                 for rid, area, title, page in MANUAL_CHECKS]
     return results

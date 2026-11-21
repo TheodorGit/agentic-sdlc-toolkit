@@ -1,7 +1,8 @@
 @AGENTS.md
 
 ## Claude Code specifics
-- Plans go through the `agentic-sdlc:plan-reviewer` agent before any build step starts.
+- A change that has a plan sends it to the `agentic-sdlc:plan-reviewer` agent before the build
+  starts.
 - A plan built from a spec starts with `Spec: docs/spec/<file>.md` and has a `## Coverage`
   table: one row per acceptance criterion and UI contract item, naming the change and the test.
 - Plan mode saves plans in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is

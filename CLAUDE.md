@@ -4,7 +4,7 @@
 - Start sessions here with `claude --plugin-dir plugins/agentic-sdlc` so the plugin you are editing is live.
   If the plugin is also installed for the user, disable that copy first
   (`claude plugin disable agentic-sdlc@agentic-sdlc-marketplace`) or hooks fire twice.
-- Plans go through the `plan-reviewer` agent before any build step starts.
+- A change that has a plan sends it to the `plan-reviewer` agent before the build starts.
 - Bump `version` in `plugins/agentic-sdlc/.claude-plugin/plugin.json` once per release, before the
   push that should reach installed copies; installs are cached snapshots of the pushed repo.
   Local commits that are not pushed do not bump it.

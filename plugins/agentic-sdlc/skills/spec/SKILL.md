@@ -105,8 +105,9 @@ Before writing, check every kept item against every later answer. Later decision
 if a choice in step 4 made an earlier item wrong (a server-side redirect after the user
 picked a client-side UI), reword the item to fit. Every feature an item relies on must
 appear in Scope, Contract or UI contract; if one does not (a seeded bug in pagination when there is no
-pagination), fix the item or move the gap to Open questions. List each such change in the
-report. This is a consistency fix, not a new decision: never change what the user chose.
+pagination), fix the item or move the gap to Open questions. Every label, button or message
+in the UI contract either carries a path where Grep finds it now, or is marked `(new)`; fix
+any that does neither. List each such change in the report. This is a consistency fix, not a new decision: never change what the user chose.
 
 Create the folder if needed and write the file with the Write tool. Plain ASCII. Short
 sections, bullets over prose. Leave out a section with no content, except **Acceptance
@@ -148,10 +149,12 @@ Reads: <repo-relative paths of the docs read in step 1>
 
 ## 6. Report
 
-Reply with: the path written; the count of flows, acceptance criteria, UI contract items,
-assumptions and open questions; the items the consistency check reworded, each with old and
-new wording; the open questions themselves. Then say the next step is a plan built from
-this spec (plan mode). Its first line is `Spec: <path written>`, and it has a `## Coverage`
-table with one row per acceptance criterion and UI contract item: the item id, the change
-that satisfies it and the test that proves it. The `plan-reviewer` agent checks that table
-before any code is written.
+Reply with only:
+- the path written;
+- the count of flows, acceptance criteria, UI contract items, assumptions and open questions;
+- each item the consistency check reworded or recorded as an Assumption, old and new wording;
+- the open questions themselves;
+- one line: "Next: a plan from this spec in plan mode, starting `Spec: <path written>`, with a
+  `## Coverage` row per acceptance criterion and UI contract item."
+
+Do not restate what the user kept or checks that changed nothing.

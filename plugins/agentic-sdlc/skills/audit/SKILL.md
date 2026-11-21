@@ -38,7 +38,9 @@ disallowed-tools: Edit, Write, NotebookEdit
      `CLAUDE.local.md.example` is a starting point for personal notes (`CLAUDE.local.md`).
      DOC-1 (a flow doc lists a file that is gone) is fixed by editing that flow doc's
      `## Files` section. DOC-2 (the copied docs check is missing or out of date) is fixed by
-     running `/agentic-sdlc:docs-setup` again, which only re-copies the script.
+     running `/agentic-sdlc:docs-setup` again, which only re-copies the script. A failing
+     GIT-2 (the folder is not a git repository) comes first in the fixes: its fix is
+     `git init`, with no template, and the checks of what git ignores run only after it.
    - **Manual checks**: the `manual` items, each with one line on how to check it by
      hand in this repo. GIT-1 already carries what the script found (hooks installed,
      missing, or blocked by `core.hooksPath`); quote it. You may look at the repo to give

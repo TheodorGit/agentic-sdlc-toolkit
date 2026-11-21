@@ -46,7 +46,8 @@ Before each write, Glob the path: if the file exists, do not touch it; name it i
 
 Ask with `AskUserQuestion` whether the app has a UI. If it does, draft `docs/design-brief.md`
 in the reference format, pointing to where the design values live, and tell the user it is
-theirs from now on: agents, including the docs-updater, never edit it.
+theirs from now on: after the first draft, agents change it only when the human asks; the
+docs-updater does not touch it.
 
 ## 5. Install the check
 

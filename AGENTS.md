@@ -33,12 +33,22 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - A human reviews the change before every commit. Show the diff summary and the check results,
   then wait for approval; `.claude/settings.json` makes every `git commit` ask first.
 
+## Docs
+- Reference docs say what the project does now and change with the code: `README.md`,
+  `plugins/agentic-sdlc/README.md`, `docs/INDEX.md`, `docs/AI_SDLC.md`,
+  `docs/BEST_PRACTICES.md`, `docs/claude-code-commands.md` and `docs/hooks-spec.md`.
+- Rules say how work is done: `AGENTS.md` and `CLAUDE.md`.
+- Intent docs say what was decided and why, before the code: `docs/plans/`. They describe a
+  target and are not edited to match the code after the commit that built them.
+- Logs record what happened: add a new entry rather than rewrite an old one; a note that an
+  entry was later fixed is fine. `docs/verification-log.md`.
+
 ## Style
 - Plain ASCII in code. No em dashes in code or commit messages.
 - A file may open with one line saying what it is. Comment only a reason the code
   cannot show.
 - Don't narrate. Report outcomes, decisions needed and blockers; skip what the diff shows.
-- Code, comments and docs state what is true now. By default, delete removed things without a
+- Code, comments and reference docs state what is true now. By default, delete removed things without a
   "deprecated" note or change history. Write down why something was removed only when a reader
   would otherwise be confused or add it back.
 - Commit messages: one subject line, imperative.

@@ -83,6 +83,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Headless runs (`claude -p`) set `--max-turns` / `--max-budget-usd` and limit tools | Bounded unattended work | best-practices | manual |
 | One flow doc per user flow, each with a `## Files` list, kept current with the code | Agents and people plan against docs that match the code | project rule | `/agentic-sdlc:docs-setup`, `docs-updater` in `ship`, DOC-1 |
 | Docs change in the same commit as the code they describe, or the commit says why not | A check with no Claude in it catches commits that skipped `ship` | project rule | `docs_check.py` (git `commit-msg`, `Docs-checked:` trailer), DOC-2 |
+| Keep the project in git | Without git nothing says which files are shared or ignored, so the sharing and secret checks cannot run | git | GIT-2 |
 | Install the repo's pre-commit hooks in every clone | Hooks are per-clone; a fresh clone runs none | pre-commit | GIT-1 (manual: CI never has hooks) |
 
 ## Writing (project rules)
@@ -91,7 +92,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 |---|---|---|---|
 | Don't narrate actions; report outcomes, decisions needed and blockers | The diff and tool output already show what was done | project rule | `AGENTS.md`, `rules-reviewer` |
 | Comment only what the code cannot show; nothing self-explanatory | Restated code is noise that goes stale | project rule | `AGENTS.md`, `rules-reviewer` |
-| State what is true now; by default delete removed things with no "deprecated" note or change story, and explain a removal only when a reader would otherwise be confused or add it back | History lives in git; the rare reason that matters belongs in the docs | project rule | `AGENTS.md`, `rules-reviewer` |
+| Reference docs state what is true now; by default delete removed things with no "deprecated" note or change story, and explain a removal only when a reader would otherwise be confused or add it back. Specs and plans keep the target they were written for; logs get new entries | History lives in git; the rare reason that matters belongs in the docs; an intent doc rewritten to match the code no longer says what was decided | project rule | `AGENTS.md`, `rules-reviewer` |
 
 ## Agent teams (experimental)
 

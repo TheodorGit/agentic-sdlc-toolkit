@@ -5,6 +5,7 @@ skill and agent frontmatter passes, so these checks do not rely on it.
 """
 
 import json
+import re
 
 from conftest import PLUGIN_ROOT, ROOT, audit
 
@@ -161,6 +162,53 @@ def test_spec_and_plan_reviewer_use_the_same_labels():
                for label in ("Spec:", "## Coverage", "UI contract") if label not in text]
     assert not missing, missing
     assert "UI-1" in texts["skills/spec/SKILL.md"]
+
+
+def test_ship_home_folder_pattern():
+    text = (PLUGIN_ROOT / "skills/ship/SKILL.md").read_text(encoding="utf-8")
+    pattern = re.compile(re.search(r"\(pattern\s+`([^`]+)`\)", text).group(1), re.I)
+    for hit in (r"C:\Users\a", "/home/a", "~/.claude", r"~\x", "$HOME/x", r"%USERPROFILE%\x"):
+        assert pattern.search(hit), hit
+    for clean in ("docs/plans/x.md", "<toolkit>/plugins"):
+        assert not pattern.search(clean), clean
+
+
+def _docs_section(text):
+    return text.split("\n## Docs\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_agents_template_names_doc_kinds():
+    text = (PLUGIN_ROOT / "templates/AGENTS.md.template").read_text(encoding="utf-8")
+    [intent] = [b for b in _docs_section(text).split("\n- ") if "Intent docs" in b]
+    assert "`docs/spec/`" in intent and "`docs/plans/`" in intent
+    assert "Code, comments and reference docs state what is true now" in text
+
+
+def test_every_doc_has_a_kind():
+    named = re.findall(r"`([^`]+)`", _docs_section((ROOT / "AGENTS.md").read_text(
+        encoding="utf-8")))
+    missing = [str(ROOT / n) for n in named if not (ROOT / n).exists()]
+    assert not missing, f"AGENTS.md ## Docs names paths that do not exist: {missing}"
+    docs = [p.relative_to(ROOT).as_posix() for p in (ROOT / "docs").rglob("*.md")]
+    unsorted = [d for d in docs if d not in named
+                and not any(n.endswith("/") and d.startswith(n) for n in named)]
+    assert not unsorted, f"add these to a kind in AGENTS.md ## Docs: {unsorted}"
+
+
+def test_rules_reviewer_reads_specs_and_plans_as_targets():
+    text = (PLUGIN_ROOT / "agents/rules-reviewer.md").read_text(encoding="utf-8")
+    grading = text.split("## Grading", 1)[1].split("\n## ", 1)[0]
+    assert "`docs/spec/`" in grading and "`docs/plans/`" in grading
+
+
+def test_rule_readers_start_without_claude_md():
+    # A subagent's CLAUDE.md copy is the one loaded at session start; these read the files.
+    for name in ("rules-reviewer", "plan-reviewer", "verifier"):
+        meta = audit.parse_frontmatter((PLUGIN_ROOT / f"agents/{name}.md").read_text(
+            encoding="utf-8"))
+        assert meta.get("omitClaudeMd") is True, name
+    text = (PLUGIN_ROOT / "agents/rules-reviewer.md").read_text(encoding="utf-8")
+    assert "with the Read tool, in every review" in text and "(read: " in text
 
 
 def test_triage_skill_only_runs_its_own_script():
