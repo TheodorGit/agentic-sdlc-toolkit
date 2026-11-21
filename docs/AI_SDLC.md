@@ -6,8 +6,8 @@ Claude does the work in every phase; a person approves at three gates. Component
 | Phase | Component | Human gate |
 |---|---|---|
 | Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps, each pointing to the template in `templates/` that fixes it; `/agentic-sdlc:docs-setup` writes the flow docs, architecture and index from the code and installs the docs check (`pre-commit install` is the owner's step) | - |
-| Specify | `/agentic-sdlc:spec` asks the framing questions, drafts the details for review, then writes a spec with checkable acceptance criteria, labelled assumptions and open questions | - |
-| Plan | plan mode (built-in), then the `plan-reviewer` agent | **Gate 1:** approve the plan after the review |
+| Specify | `/agentic-sdlc:spec` reads the docs index, flow docs and design brief, asks the framing questions, drafts the details for review, then writes `docs/spec/<date>-<topic>.md` with checkable acceptance criteria, a numbered UI contract for UI work, labelled assumptions and open questions | - |
+| Plan | plan mode (built-in), then the `plan-reviewer` agent; a plan built from a spec starts with `Spec: <path>` and has a `## Coverage` table with one row per acceptance criterion and UI contract item, which the reviewer checks | **Gate 1:** approve the plan after the review |
 | Build | Claude in acceptEdits or auto mode; `lint_on_edit` hook; `team_gate` hook for agent teams | - |
 | Verify | `verifier` agent runs the repo's documented checks | - |
 | Triage failures | `/agentic-sdlc:triage-failures` groups a run's failures by root cause into a short report, with optional defect drafts | - |

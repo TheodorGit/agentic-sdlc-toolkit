@@ -153,6 +153,16 @@ def test_audit_skill_only_runs_its_own_script_and_never_edits():
     assert {"Edit", "Write", "NotebookEdit"} <= {t.strip() for t in disallowed.split(",")}
 
 
+def test_spec_and_plan_reviewer_use_the_same_labels():
+    # The spec skill tells the plan what to write; plan-reviewer checks for the same strings.
+    files = ["skills/spec/SKILL.md", "agents/plan-reviewer.md", "templates/CLAUDE.md.template"]
+    texts = {f: (PLUGIN_ROOT / f).read_text(encoding="utf-8") for f in files}
+    missing = [(f, label) for f, text in texts.items()
+               for label in ("Spec:", "## Coverage", "UI contract") if label not in text]
+    assert not missing, missing
+    assert "UI-1" in texts["skills/spec/SKILL.md"]
+
+
 def test_triage_skill_only_runs_its_own_script():
     text = (PLUGIN_ROOT / "skills/triage-failures/SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)

@@ -17,7 +17,7 @@ writes down.
 | `agentic-sdlc:rules-reviewer` | agent | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
 | `agentic-sdlc:verifier` | agent | Runs the repo's documented checks and reports pass or fail with the output as evidence |
 | `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |
-| `/agentic-sdlc:spec` | skill | Asks the framing questions, drafts the details for review, writes a spec with checkable acceptance criteria |
+| `/agentic-sdlc:spec` | skill | Asks the framing questions, drafts the details for review, writes a spec with checkable acceptance criteria and, for UI work, a UI contract the plan must cover |
 | `agentic-sdlc:docs-updater` | agent | Updates the flow docs, architecture and docs index to match a change; run by `ship`, edits nothing else |
 | `/agentic-sdlc:docs-setup` | skill + script | Writes flow docs, architecture and an index from the code and installs `docs_check.py`, a git `commit-msg` check that keeps flow docs changing with the code |
 | `/agentic-sdlc:ship` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes |

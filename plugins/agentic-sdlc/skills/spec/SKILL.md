@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Asks the user the few questions that frame a feature or product, drafts the details for them to review, then writes a short spec with checkable acceptance criteria, labelled assumptions and open questions. Use when asked to spec, scope or define requirements for something before planning it.
+description: Asks the user the few questions that frame a feature or product, drafts the details for them to review, then writes a short spec in docs/spec/, with a UI contract for UI work, checkable acceptance criteria, labelled assumptions and open questions. Use when asked to spec, scope or define requirements for something before planning it.
 argument-hint: "[topic, e.g. a small todo API]"
 ---
 
@@ -15,13 +15,18 @@ pushes.
 ## 1. Topic and output path
 
 - The topic is `$ARGUMENTS`. If it is empty, ask what to spec before anything else.
-- The output path is `docs/spec/SPEC.md` under the repo root (the current directory if it
-  is not a git repo).
-- If that file exists, do not touch it. Ask for another path, offering
-  `docs/spec/<topic-slug>.md` (lowercase, words joined by `-`) first. Ask again if that one
-  exists too. Never write over an existing file.
-- Read the repo's `README.md`, `AGENTS.md`, `CLAUDE.md` and existing `docs/spec/` files if
-  present. Anything they already settle is not asked again; cite it as given.
+- The output path is `docs/spec/<YYYYMMDD>-<slug>.md` under the repo root (the current
+  directory if it is not a git repo): today's date as you know it, and a slug of at most 5
+  words from the topic (lowercase, words joined by `-`).
+- If that file exists, do not touch it. Ask for another path, offering the same name ending
+  in `-2` (then `-3`) first. Ask again if that one exists too. Never write over an existing
+  file.
+- Read the repo's `README.md`, `AGENTS.md`, `CLAUDE.md` and existing `docs/spec/` files, and
+  these docs, each only if present: the docs index (`docs/README.md` or `docs/INDEX.md`),
+  `docs/architecture.md`, the `docs/flows/*.md` the index links for flows the topic touches,
+  and `docs/design-brief.md` when the topic has a UI. Anything they already settle (stack,
+  roles, existing labels and messages) is not asked again; cite it as given. Keep the list
+  of docs you read for the spec's `Reads:` line.
 
 ## 2. Frame: ask what shapes everything, before drafting
 
@@ -51,20 +56,26 @@ From the framing, draft the details yourself:
   **checkable**: a test or a person can say pass or fail without asking anyone. "Fast" is
   not checkable; "a list request for 100 items returns in under 200 ms on the dev
   machine" is.
-- **Contract details** where they apply: data fields, endpoints or screens, error shape,
-  limits.
+- **Contract details** where they apply: data fields, endpoints, error shape, limits.
+- **UI contract**, for UI work only, numbered `UI-1`, `UI-2`, ... so a plan's Coverage table
+  can cite each item: routes or screens and which roles can open each; exact labels, buttons
+  and messages (an existing one quoted from the flow doc or code with its path, a new one
+  marked `(new)`); the empty, error and success states of each screen; the test data a test
+  needs (seed records, accounts, edge values).
 - **Constraints** that follow from the stack and purpose.
 
 Present the draft for review with `AskUserQuestion`: group the items (scope, flows,
-criteria, constraints), `multiSelect`, and ask which to keep. Put the exact wording in each
-option so the user sees what they keep. The user can drop, keep or rewrite any item
-("Other").
+criteria, UI contract, constraints), `multiSelect`, and ask which to keep. Put the exact
+wording in each option so the user sees what they keep. The user can drop, keep or rewrite
+any item ("Other").
 
-- **Every acceptance criterion is shown.** A question holds at most 4 options and a call
-  at most 4 questions, so split a group over as many questions as it needs (for example
-  "Criteria 1 of 3") and use a second call when one is not enough. Scope, flows and
-  constraints are shown in full the same way.
-- Only Contract and Risks may skip review; they go in as labelled drafts.
+- **Every acceptance criterion and UI contract item is shown**, because tests will assert
+  them word for word. A question holds at most 4 options and a call at most 4 questions, so
+  split a group over as many questions as it needs (for example "Criteria 1 of 3") and use a
+  second call when one is not enough. Scope, flows and constraints are shown in full the
+  same way.
+- Only Contract (the API and data contract) and Risks may skip review; they go in as
+  labelled drafts.
 
 - An item the user kept or rewrote is a decision and goes in the spec as written.
 - Anything the user never saw goes in marked **Assumption**: items they skipped with
@@ -93,20 +104,24 @@ asking and write the spec with what you have.
 Before writing, check every kept item against every later answer. Later decisions win:
 if a choice in step 4 made an earlier item wrong (a server-side redirect after the user
 picked a client-side UI), reword the item to fit. Every feature an item relies on must
-appear in Scope or Contract; if one does not (a seeded bug in pagination when there is no
+appear in Scope, Contract or UI contract; if one does not (a seeded bug in pagination when there is no
 pagination), fix the item or move the gap to Open questions. List each such change in the
 report. This is a consistency fix, not a new decision: never change what the user chose.
 
 Create the folder if needed and write the file with the Write tool. Plain ASCII. Short
 sections, bullets over prose. Leave out a section with no content, except **Acceptance
 criteria** and **Open questions**, which are always present ("None" if empty). Non-goals
-are things this will never do; Later is not yet.
+are things this will never do; Later is not yet. The `Reads:` line lists the docs you read
+in step 1: the plan is written later, in another session, and this line is the only record
+of what the spec was built on.
 
 ```markdown
 # Spec: <topic>
 
 Written from an interview on <YYYY-MM-DD>. Items marked Assumption were not shown to the
 user for review; open questions are not decided.
+
+Reads: <repo-relative paths of the docs read in step 1>
 
 ## Purpose
 ## Users
@@ -121,6 +136,8 @@ user for review; open questions are not decided.
 - Result:
 - Errors:
 ## Contract
+## UI contract
+- UI-1: <route, label, state or test data item>
 ## Acceptance criteria
 - AC-1: <checkable statement>
 ## Constraints
@@ -131,7 +148,10 @@ user for review; open questions are not decided.
 
 ## 6. Report
 
-Reply with: the path written; the count of flows, acceptance criteria, assumptions and
-open questions; the items the consistency check reworded, each with old and new wording;
-the open questions themselves. Then say the next step is a plan built from
-this spec (plan mode), reviewed by the `plan-reviewer` agent before any code is written.
+Reply with: the path written; the count of flows, acceptance criteria, UI contract items,
+assumptions and open questions; the items the consistency check reworded, each with old and
+new wording; the open questions themselves. Then say the next step is a plan built from
+this spec (plan mode). Its first line is `Spec: <path written>`, and it has a `## Coverage`
+table with one row per acceptance criterion and UI contract item: the item id, the change
+that satisfies it and the test that proves it. The `plan-reviewer` agent checks that table
+before any code is written.
