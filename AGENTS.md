@@ -14,6 +14,8 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - Install dev tools: `python -m venv .venv` then `.venv/Scripts/pip install -r requirements-dev.txt`
 - Lint: `ruff check .`
 - Tests: `pytest`
+- Lint and tests on Linux, as CI runs them: `bash scripts/linux_check.sh` (from Windows:
+  `wsl -d Ubuntu -- bash scripts/linux_check.sh`)
 - Plugin check: `claude plugin validate --strict .` and `... plugins/agentic-sdlc` (no login
   needed; CI runs both)
 - Audit a repo: `python plugins/agentic-sdlc/skills/audit/scripts/audit.py <repo-path>`

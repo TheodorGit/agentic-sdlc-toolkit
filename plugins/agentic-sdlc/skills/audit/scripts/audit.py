@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 DOCS = "https://code.claude.com/docs/en/"
 PASS, FAIL, NA, MANUAL = "pass", "fail", "n/a", "manual"
@@ -247,7 +247,9 @@ def check_settings(repo: Repo) -> list[Result]:
                       DOCS + "permissions"))
     plans = settings.get("plansDirectory")
     inside = False
-    if isinstance(plans, str) and plans.strip() and not Path(plans).is_absolute():
+    # A repo's settings may be written on Windows and audited elsewhere, so a Windows or
+    # POSIX anchor (C:/, C:\, /, \\server) means absolute on every OS.
+    if isinstance(plans, str) and plans.strip() and not PureWindowsPath(plans).anchor:
         target = (repo.root / plans).resolve()
         inside = target == repo.root or repo.root in target.parents
     out.append(Result("SET-4", "Settings", "Plan mode saves plans in the repo",

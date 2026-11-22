@@ -146,6 +146,13 @@ and docs-setup frontmatter checks). `ruff check .` clean; both validates pass; a
 
 2026-11-20: `pytest` 264 passed. `ruff check .` clean; both validates pass.
 
+2026-11-22, 0.4.1: CI on the 0.4.0 push failed `test_plans_directory_must_be_inside_the_repo`:
+on Linux `Path("C:/Users/x/plans").is_absolute()` is False, so SET-4 passed a Windows drive
+path. SET-4 now uses `PureWindowsPath(plans).anchor`. `wsl -d Ubuntu -- bash
+scripts/linux_check.sh`: ruff clean, `pytest` 272 passed; with the old check swapped back
+into the Linux copy, that test fails as on CI. Windows: ruff clean, `pytest` passed, both
+validates pass. Pass.
+
 ## File hashes taken before the agent team (step 4)
 
 The team must not change these. Re-checked 2026-11-12 with `sha256sum`: `team_gate.py` and

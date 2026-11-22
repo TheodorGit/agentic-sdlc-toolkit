@@ -96,7 +96,8 @@ def test_env_deny_glob_that_blocks_the_example_fails(repo):
 
 def test_plans_directory_must_be_inside_the_repo(repo):
     assert repo.json(".claude/settings.json", GOOD_SETTINGS).results()["SET-4"].status == "fail"
-    for bad in ("C:/Users/x/plans", "/abs/plans", "../outside", ""):
+    for bad in ("C:/Users/x/plans", "C:\\Users\\x\\plans", "\\\\server\\share\\plans",
+                "/abs/plans", "../outside", ""):
         repo.json(".claude/settings.json", {**GOOD_SETTINGS, "plansDirectory": bad})
         assert repo.results()["SET-4"].status == "fail", bad
     repo.json(".claude/settings.json", {**GOOD_SETTINGS, "plansDirectory": "docs/plans"})

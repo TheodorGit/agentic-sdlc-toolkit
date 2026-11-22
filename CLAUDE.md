@@ -8,6 +8,11 @@
 - Bump `version` in `plugins/agentic-sdlc/.claude-plugin/plugin.json` once per release, before the
   push that should reach installed copies; installs are cached snapshots of the pushed repo.
   Local commits that are not pushed do not bump it.
+- Local runs are Windows and CI is Linux, so a green local `pytest` does not prove CI passes.
+  Before every push, run `wsl -d Ubuntu -- bash scripts/linux_check.sh` (ruff and pytest on
+  Linux); if WSL fails to start with ERROR_NO_SYSTEM_RESOURCES, run `wsl --shutdown` and retry.
+  After the push, check the CI run (`gh run list --limit 1`, then `gh run view <id> --log-failed`
+  if it failed); a push is not done until its run is green.
 - Agent teams are experimental and NOT enabled in `.claude/settings.json`: while the flag is
   on, every subagent call launches as a teammate instead, which changes how the reviewers
   run. Start a team session from a new terminal with
