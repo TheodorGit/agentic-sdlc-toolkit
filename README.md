@@ -22,6 +22,9 @@ writes down.
 | `/agentic-sdlc:docs-setup` | skill + script | Writes flow docs, architecture and an index from the code and installs `docs_check.py`, a git `commit-msg` check that keeps flow docs changing with the code |
 | `/agentic-sdlc:ship` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes |
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
+| `/agentic-sdlc:explore` | skill | Explores a running web app in a headless browser, one charter per flow, and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |
+| `/agentic-sdlc:e2e-suite` | skill + script | Writes Playwright e2e tests to Playwright's best practices with locators taken from the live page, or reviews a suite against the same checklist |
+| `playwright` | MCP server | `@playwright/mcp`, pinned, headless and isolated: the browser the two skills drive |
 | `templates/` | files | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/settings.json`, a path-scoped rule that pass the audit's setup checks, and `.pre-commit-config.yaml` (gitleaks and the docs check) |
 | `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |

@@ -22,6 +22,8 @@ node_modules/
 test-results/
 playwright-report/
 allure-results/
+explore-results/
+.playwright-mcp/
 
 # IDE and OS
 .idea/

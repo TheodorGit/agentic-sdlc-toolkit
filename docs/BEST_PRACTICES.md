@@ -85,6 +85,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Docs change in the same commit as the code they describe, or the commit says why not | A check with no Claude in it catches commits that skipped `ship` | project rule | `docs_check.py` (git `commit-msg`, `Docs-checked:` trailer), DOC-2 |
 | Keep the project in git | Without git nothing says which files are shared or ignored, so the sharing and secret checks cannot run | git | GIT-2 |
 | Install the repo's pre-commit hooks in every clone | Hooks are per-clone; a fresh clone runs none | pre-commit | GIT-1 (manual: CI never has hooks) |
+| Write browser tests to Playwright's best practices, with locators taken from the live page | Brittle selectors, fixed waits and shared data make e2e suites flaky | playwright.dev best-practices | `/agentic-sdlc:e2e-suite` checklist (`skills/e2e-suite/reference.md`), `e2e_lint.py` |
 
 ## Writing (project rules)
 
@@ -108,5 +109,6 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Practice | Why | Source | Enforced by |
 |---|---|---|---|
 | Review plugins and MCP servers before install | They run with your privileges | security | manual (MAN-3) |
+| Pin a plugin-shipped MCP server to an exact version, and pre-approve only the tools a skill needs | A floating version changes what runs without review; page content can steer a browser tool, so upload and code execution keep asking | security, mcp | `tests/test_manifests.py` |
 | Run untrusted code in the sandbox, a devcontainer or a VM | Bash rules alone do not stop network access | security | manual (MAN-4) |
 | Secrets never in tracked files | Public repos are scanned and indexed | security | gitleaks (pre-commit, CI) |

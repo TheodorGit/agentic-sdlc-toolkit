@@ -219,3 +219,46 @@ def test_triage_skill_only_runs_its_own_script():
     assert "Write" not in allowed and "Bash(python *)" not in allowed
     # The live probe: only the quoted form matches the quoted command SKILL.md shows.
     assert 'Bash(python "${CLAUDE_SKILL_DIR}/scripts/triage.py" *)' in allowed
+
+
+MCP_PREFIX = "mcp__plugin_agentic-sdlc_playwright"
+# Tools that send local files out, run code or reach past the page always ask first.
+MCP_ALWAYS_ASK = ("browser_file_upload", "browser_evaluate", "browser_run_code",
+                  "browser_install", "browser_drop")
+
+
+def test_playwright_mcp_server_is_pinned_headless_and_isolated():
+    config = json.loads((PLUGIN_ROOT / ".mcp.json").read_text(encoding="utf-8"))
+    [(name, server)] = config["mcpServers"].items()
+    assert name == "playwright" and server["command"] == "npx"
+    [package] = [a for a in server["args"] if a.startswith("@playwright/mcp")]
+    assert re.fullmatch(r"@playwright/mcp@\d+\.\d+\.\d+", package), package
+    assert {"--headless", "--isolated"} <= set(server["args"])
+
+
+def test_skills_preapprove_only_named_browser_tools():
+    for path, meta in _components():
+        entries = [e.strip() for e in str(meta.get("allowed-tools", "")).split(",")]
+        mcp = [e for e in entries if e.startswith("mcp__")]
+        assert all(e.startswith(MCP_PREFIX + "__browser_") for e in mcp), (path, mcp)
+        assert not [e for e in mcp if "*" in e or any(t in e for t in MCP_ALWAYS_ASK)], (
+            path, mcp)
+        assert MCP_PREFIX not in entries, path  # the whole server
+
+
+def test_browser_skills_never_preapprove_edits():
+    for name in ("explore", "e2e-suite"):
+        meta = audit.parse_frontmatter((PLUGIN_ROOT / f"skills/{name}/SKILL.md").read_text(
+            encoding="utf-8"))
+        allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
+        assert not allowed & {"Edit", "Write", "NotebookEdit"}, name
+    explore = audit.parse_frontmatter((PLUGIN_ROOT / "skills/explore/SKILL.md").read_text(
+        encoding="utf-8"))
+    assert explore["disable-model-invocation"] is True  # it acts on a live app
+    assert {"Edit", "NotebookEdit"} <= {t.strip() for t in explore["disallowed-tools"].split(",")}
+
+
+def test_no_agent_gets_browser_tools():
+    for path, meta in _components():
+        if path.parent.name == "agents":
+            assert "mcp__" not in str(meta.get("tools", "")), path.name

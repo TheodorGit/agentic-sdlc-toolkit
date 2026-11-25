@@ -38,7 +38,7 @@ Run the exercises from the repo root in a session started with
 | `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's three hooks: `commit_rules`, `lint_on_edit`, `team_gate` | |
 | `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
 | `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
-| `/mcp` | Manages MCP servers | Adding tools such as a browser | Run it and see which servers are connected | |
+| `/mcp` | Manages MCP servers | Adding tools such as a browser; turning a plugin's server off | Run it and find `plugin:agentic-sdlc:playwright`, the browser `explore` and `e2e-suite` drive | |
 | `claude -w <name>` | Starts a session in a new git worktree | Parallel work without conflicts | (after the first commit) `claude -w try-feature` | |
 
 ## 4. Verify and review

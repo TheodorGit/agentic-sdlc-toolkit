@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+collect_ignore_glob = ["fixtures/*"]  # e2e lint fixtures are named test_*.py
+
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_ROOT = ROOT / "plugins" / "agentic-sdlc"
 

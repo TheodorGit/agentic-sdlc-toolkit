@@ -1,12 +1,12 @@
 {
   "name": "agentic-sdlc",
   "version": "0.4.1",
-  "description": "Claude Code best practices as working parts: plan and rules reviewers, a verifier, a repo audit with setup templates, spec, ship and failure-triage workflows, flow docs kept current by a docs updater and a git docs check, and guard hooks for an AI-driven SDLC.",
+  "description": "Claude Code best practices as working parts: plan and rules reviewers, a verifier, a repo audit with setup templates, spec, ship and failure-triage workflows, browser exploration and Playwright e2e suites through a bundled Playwright MCP server, flow docs kept current by a docs updater and a git docs check, and guard hooks for an AI-driven SDLC.",
   "author": {
     "name": "TheodorGit"
   },
   "homepage": "https://github.com/TheodorGit/agentic-sdlc-toolkit",
   "repository": "https://github.com/TheodorGit/agentic-sdlc-toolkit",
   "license": "MIT",
-  "keywords": ["sdlc", "code-review", "planning", "hooks", "best-practices", "qa"]
+  "keywords": ["sdlc", "code-review", "planning", "hooks", "best-practices", "qa", "e2e", "playwright"]
 }

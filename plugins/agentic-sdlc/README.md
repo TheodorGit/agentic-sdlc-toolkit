@@ -13,6 +13,9 @@ Claude Code best practices as working parts for an AI-driven software lifecycle.
 | `/agentic-sdlc:docs-setup` (skill) | Writes one flow doc per user flow (each with a `## Files` list), `docs/architecture.md`, a docs index and, for a UI, a design brief, from the code. Installs `scripts/docs_check.py`, a git `commit-msg` check run by pre-commit with no Claude in it: a commit that changes a listed file needs its flow doc staged or a `Docs-checked: <reason>` line. Never commits or overwrites a doc. |
 | `/agentic-sdlc:ship [summary]` (skill) | Updates the flow docs (when `docs/flows/` exists), runs the repo's checks and the rules review, shows the exact files, docs and message, and commits only after a human approves. Never pushes. Human-triggered only. |
 | `/agentic-sdlc:triage-failures [run] [report]` (skill) | Groups a test run's failures by root cause into a short report (actual vs expected, screenshot, evidence, scope) with labelled guesses at cause and severity, and optional defect drafts. Reads JUnit XML, Playwright, Jest, pytest-json-report and Allure; other formats through a small JSON. Writes only into a fresh temp folder or the path you name. |
+| `/agentic-sdlc:explore [url] [focus] [--defects]` (skill) | Explores a running web app through the `playwright` MCP server, one charter per flow doc or spec item, and writes `explore-results/<date>-<n>/explore.md`: confirmed bugs (each reproduced twice) with steps, expected vs actual, screenshots and console or network evidence, a coverage table, and optional defect drafts. Asks before acting on anything other than localhost. Never edits code. Human-triggered only. |
+| `/agentic-sdlc:e2e-suite [write\|review] [target]` (skill) | Writes Playwright Test or pytest-playwright tests to Playwright's best practices, taking each locator from a live snapshot of the page, then lints them and runs them twice; or reviews a suite against the same checklist and reports `file:line` findings. Bundles `e2e_lint.py`, which catches fixed waits, `networkidle`, XPath and position selectors, forced clicks, manual assertions, missing awaits and literal passwords. |
+| `playwright` (MCP server) | `@playwright/mcp@0.0.86`, headless, with an in-memory browser profile (`--isolated`). Starts in every session where the plugin is on; turn it off in `/mcp`. The skills pre-approve only the browser tools they need; upload, evaluate and code execution always ask. Writes page snapshots to `.playwright-mcp/` in the repo. |
 | `commit_rules` (PreToolUse hook, Bash and PowerShell) | Blocks a `git commit` whose message has a multi-line subject or non-ASCII text, and commit forms that skip hooks (`--no-verify`) or would open an editor and hang the session. |
 | `lint_on_edit` (PostToolUse hook, Edit and Write) | Runs `ruff check` on a `.py` file right after it is edited and feeds findings back so they are fixed in the same turn. Silent if ruff is not installed. |
 | `team_gate` (TaskCompleted hook) | For agent teams: refuses to mark a task complete until `docs/agent-team-run/evidence/task-<id>.md` names the command, exit code and output that prove it. **Off unless `AGENTIC_SDLC_TEAM_GATE=1`.** |
@@ -38,6 +41,8 @@ claude plugin marketplace add TheodorGit/agentic-sdlc-toolkit
 claude plugin install agentic-sdlc@agentic-sdlc-marketplace
 ```
 
-The skill scripts and the hooks need Python 3.11+ and nothing else. The hooks run as `python`; where
+The skill scripts and the hooks need Python 3.11+ and nothing else. The `playwright` MCP
+server needs Node.js 18+ (`npx`) and a browser Playwright can drive (Chrome by default; on
+Linux `npx playwright install chrome --with-deps`). The hooks run as `python`; where
 only `python3` is on `PATH` they do not run (Claude Code reports the hook error and carries on). Source, docs and the full checklist:
 https://github.com/TheodorGit/agentic-sdlc-toolkit
