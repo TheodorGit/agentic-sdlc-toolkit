@@ -58,7 +58,7 @@ Reproduced: 2 of 2.
 
 | Charter | Source | Status | Notes |
 |---|---|---|---|
-| <flow> | `docs/flows/<file>.md` | explored / partly / skipped | <reason when not explored> |
+| <flow> | `docs/flows/<file>.md` | explored / partly / skipped | <reason when not explored; "blocked by finding N: <what it hid>"; "data made through the API: <route>"> |
 
 ## Not reproduced
 

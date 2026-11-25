@@ -49,7 +49,9 @@ when the rest names existing test files, else `write`.
 3. Write the tests to the checklist. Assert UI contract text word for word.
 4. Run the lint on the new files and fix every finding; for each hint, use a user-facing
    locator or say why the CSS one stays.
-5. Run the new tests with the documented command, twice. A test written for an explore
+5. Run the new tests with the documented command, twice, each run as its own command with no
+   pipe or redirect added (`| tail`, `| head`, `2>&1`, `> file`): a pipe reports the last
+   command's exit code, not the tests', and the tool already shortens long output. A test written for an explore
    finding must fail on the current code: show the failing assertion. Every other test must
    pass both runs. A test that passes once and fails once is flaky: fix it, don't retry it.
 

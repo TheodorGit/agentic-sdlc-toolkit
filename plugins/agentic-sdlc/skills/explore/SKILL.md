@@ -34,7 +34,8 @@ tools unless a charter cannot be tested without one, and then say why.
 
 Make one charter per user flow, from `docs/flows/*.md` (the docs index links them), the
 spec's acceptance criteria and UI contract (`docs/spec/`), and `docs/design-brief.md` when
-present. With no docs, take the flows from the app's navigation. A `focus` in
+present. Find the docs with Glob and open them with Read; this skill runs no shell commands.
+With no docs, take the flows from the app's navigation. A `focus` in
 `$ARGUMENTS` narrows the exploring to the matching flows; the others stay on the list as
 skipped, reason "outside the focus". Show the list, then go on: this step only reads.
 
@@ -45,14 +46,25 @@ Work through the charters in order. For each, start from a fresh page, walk the 
 heuristics in `reference.md` next to this file. After every page change, check
 `browser_console_messages` (errors) and `browser_network_requests` (failed or 4xx/5xx
 calls). Data you create carries a marker such as `explore-<date>` so it can be found and
-removed. Injected markup goes only into data this run created.
+removed. Injected markup goes only into data this run created. To check an API route or a
+query string directly, open its URL with `browser_navigate` and read the response there; there
+is no shell or `curl` in this skill.
+
+When a finding blocks a later charter (the data that charter needs cannot be made through
+the UI), the bug does not end the charter. Ask the user once, unless their request already
+allows it, whether to make that data through the app's own documented API instead:
+`browser_evaluate` running one `fetch` to the route the UI should have called, with the run's
+marker in the data. With a yes, do that and explore the charter from there. With a no, or
+no answer, mark the charter partly explored and name the blocking finding and what it hid.
 
 ## 4. Confirm
 
 A suspected bug counts only after a second clean reproduction from a fresh page, following
-the written steps. One that does not reproduce goes in the report's "Not reproduced" list,
-not in the findings. One that reproduces is a finding even when no doc covers it and it is
-small: give it the severity it earns (Trivial for cosmetic). For each finding record:
+the written steps. "Not reproduced" holds only what the second attempt did not show, or what
+could not be attempted a second time (say why). Anything seen twice is a finding, written up
+in full like any other, even when no doc covers it, it is outside the charters, or it is
+cosmetic: a console error or failed request on every page is a finding with severity
+Trivial, and "not a flow doc item" is never a reason to leave it out. For each finding record:
 
 - the exact steps from a fresh page, with the account and data used;
 - **Expected**, quoting the flow doc, spec or UI contract line with its path, or
@@ -65,12 +77,16 @@ small: give it the severity it earns (Trivial for cosmetic). For each finding re
 ## 5. Report
 
 The run folder is `explore-results/<YYYYMMDD>-<n>/` in the repo, `n` being the next free
-number for today. It is inside the repo because the server only writes under the workspace
+number for today: Glob `explore-results/<YYYYMMDD>-*` first and take one more than the
+highest. Never write into a folder that already exists; it holds an earlier run's report. It is inside the repo because the server only writes under the workspace
 root, and not under `test-results/`, which Playwright Test empties at the start of every
 run. Write `explore.md` there with the Write tool, which creates the folders; no shell
 command is needed. Use the layout in `reference.md`: a summary line, one section per
 finding, the coverage table (one row per charter on the list, as explored, partly explored
-or skipped, each with a reason) and the "Not reproduced" list.
+or skipped, each with a reason) and the "Not reproduced" list. The layout has no other
+sections. Before writing, go over every console error and failed request you saw: each one
+seen twice is a finding with its own section. Write the report once, complete; Edit is not
+available, so a correction means writing the whole file again with Write.
 
 If `$ARGUMENTS` contains `--defects`, also write one `DEF-NN-<slug>.md` per finding into
 `<run>/defects/`, in the layout in `reference.md`.
