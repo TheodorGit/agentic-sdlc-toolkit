@@ -13,7 +13,7 @@ writes down.
 
 | Component | Type | What it does |
 |---|---|---|
-| `agentic-sdlc:plan-reviewer` | agent | Reviews a plan, spec or proposal before work starts; verifies every file and command it names, checks the repo's rules and flags over-engineering |
+| `agentic-sdlc:plan-reviewer` | agent | Reviews a plan, spec or proposal before work starts; verifies every file and command it names, checks that the pages a plan cites say what it claims, checks the repo's rules and flags over-engineering |
 | `agentic-sdlc:rules-reviewer` | agent | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
 | `agentic-sdlc:verifier` | agent | Runs the repo's documented checks and reports pass or fail with the output as evidence |
 | `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |

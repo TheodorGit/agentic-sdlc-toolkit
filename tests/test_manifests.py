@@ -262,3 +262,40 @@ def test_no_agent_gets_browser_tools():
     for path, meta in _components():
         if path.parent.name == "agents":
             assert "mcp__" not in str(meta.get("tools", "")), path.name
+
+
+def test_every_component_has_a_best_practices_row():
+    rows = [line for line in (ROOT / "docs/BEST_PRACTICES.md").read_text(
+        encoding="utf-8").splitlines() if line.startswith("|")]
+    names = [p.stem if p.parent.name == "agents" else p.parent.name for p, _ in _components()]
+    names += [p.stem for p in sorted((PLUGIN_ROOT / "hooks").glob("*.py"))]
+    forms = ("`{}`", "`{}.py`", "`/agentic-sdlc:{}`")
+    missing = [n for n in names if not any(f.format(n) in row for row in rows for f in forms)]
+    assert not missing, f"no docs/BEST_PRACTICES.md row names: {missing}"
+
+
+# Written before the sources rule; plans are intent docs and are not edited afterwards.
+PLANS_BEFORE_SOURCES_RULE = {"b1-spec-feeds-the-plan.md", "findings-batch-1.md",
+                             "playwright-mcp-explore-e2e.md",
+                             "verifier-pipes-and-gate2-plans.md"}
+
+
+def test_component_plans_have_a_sources_section():
+    component = re.compile(r"plugins/agentic-sdlc/(agents|skills|hooks)/")
+    missing = [p.name for p in sorted((ROOT / "docs/plans").glob("*.md"))
+               if p.name not in PLANS_BEFORE_SOURCES_RULE
+               and component.search(text := p.read_text(encoding="utf-8"))
+               and not re.search(r"^## Sources\s*$", text, re.MULTILINE)]
+    assert not missing, f"plans that change a component need ## Sources (AGENTS.md): {missing}"
+
+
+def test_plan_reviewer_checks_sources():
+    text = (PLUGIN_ROOT / "agents/plan-reviewer.md").read_text(encoding="utf-8")
+    tools = set(audit.tool_names(audit.parse_frontmatter(text)["tools"]))
+    assert "WebFetch" in tools and not tools & audit.WRITE_TOOLS
+    assert "## Sources" in text and "copied exactly" in text
+    # Read plus WebFetch can carry file contents out in a URL; the per-domain prompt stays on.
+    for path in (ROOT / ".claude/settings.json",
+                 PLUGIN_ROOT / "templates/claude/settings.json.template"):
+        allow = json.loads(path.read_text(encoding="utf-8"))["permissions"].get("allow", [])
+        assert not {"WebFetch", "WebFetch(domain:*)"} & set(allow), path.name

@@ -24,3 +24,6 @@ __pycache__/
 # Playwright MCP snapshots and explore runs
 .playwright-mcp/
 explore-results/
+
+# Reviews of findings from other projects: they name those projects, so they stay local
+/field-findings/

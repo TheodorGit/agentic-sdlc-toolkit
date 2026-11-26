@@ -27,6 +27,11 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
   pass or fail. Unit tests alone do not count.
 - Every hook script has tests in `tests/` that pipe hook JSON into it.
 - A rule here that a script can check gets a test in `tests/`; don't leave it to review alone.
+- A plan that adds an agent, skill or hook, or a new practice to one, cites the official docs
+  it follows under `## Sources`: Anthropic's docs for the feature, the vendor's docs for its
+  domain, or an established practice where neither exists. Each new practice gets a row in
+  `docs/BEST_PRACTICES.md` ("project rule" when no outside doc covers it). A fix cites none:
+  its `## Sources` says `None: a fix`.
 - Skill and hook scripts use only the Python standard library, so they run wherever the
   plugin is installed.
 - Reviewer agents never get write tools (Edit, Write, NotebookEdit, Bash).

@@ -1,8 +1,17 @@
 # Claude Code best practices, and how this toolkit enforces them
 
 Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>`, read
-2026-11-10. **Enforced by** names the `/agentic-sdlc:audit` check id, a component, or
-"manual" (a person has to judge it).
+2026-11-10, unless a row gives its own date. **Enforced by** names the `/agentic-sdlc:audit`
+check id, a component, or "manual" (a person has to judge it).
+
+Sources that are not code.claude.com pages:
+- `skill-authoring`: Anthropic, Skill authoring best practices,
+  https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices (read 2026-11-26)
+- `playwright.dev best-practices`: https://playwright.dev/docs/best-practices (read 2026-11-26)
+- `git`: https://git-scm.com/docs/gitignore (read 2026-11-26)
+- `pre-commit`: https://pre-commit.com/ (read 2026-11-26)
+- `validator`: the output of `claude plugin validate --strict`
+- `project rule`: this repo's own rule; no outside doc covers it
 
 ## Memory and context
 
@@ -47,6 +56,7 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Scripts in `scripts/`, referenced from `SKILL.md` | Scripts run without loading into context | skills | SKL-4 |
 | Every Python script a skill bundles has tests | A skill's script runs unseen in other people's repos | project rule | SKL-5 |
 | `disable-model-invocation: true` for skills that commit, push or drive an app | Only a person should trigger them | skills | `ship` (`tests/test_manifests.py`) |
+| Test each skill with the models it runs on, in real usage scenarios; here Sonnet and Opus (live checks never use Haiku, by project choice) | "Skills act as additions to models, so effectiveness depends on the underlying model" | skill-authoring | manual (model per run recorded in `docs/verification-log.md`; `AGENTS.md` requires a live run but names no model) |
 
 ## Hooks
 
@@ -76,6 +86,8 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Practice | Why | Source | Enforced by |
 |---|---|---|---|
 | Plan first (plan mode), review the plan, then build | Cheaper to fix a plan than code | best-practices | `plan-reviewer`, MAN-2 |
+| Interview, then write a spec with a definition of done before planning (read 2026-11-26) | The build starts from a written target instead of a guess | best-practices | `/agentic-sdlc:spec` |
+| Build each agent, skill and hook from the official docs that apply, cited in its plan's `## Sources` | A component built from memory drifts from what the vendor documents | project rule | `AGENTS.md`, `plan-reviewer` (fetches the cited pages), `tests/test_manifests.py` |
 | Give Claude a pass/fail check and ask for the output as evidence | Proof instead of claims | best-practices | `verifier` |
 | Check changes against the written rules before committing | Rules only matter if checked | best-practices | `rules-reviewer` |
 | A rule a script can check gets a test, not just a line in `AGENTS.md` | A reviewer agent can miss what a test never misses | project rule | `tests/test_ascii.py` (Plain ASCII), `AGENTS.md` |
@@ -86,6 +98,8 @@ Source: the official Claude Code docs at `https://code.claude.com/docs/en/<page>
 | Keep the project in git | Without git nothing says which files are shared or ignored, so the sharing and secret checks cannot run | git | GIT-2 |
 | Install the repo's pre-commit hooks in every clone | Hooks are per-clone; a fresh clone runs none | pre-commit | GIT-1 (manual: CI never has hooks) |
 | Write browser tests to Playwright's best practices, with locators taken from the live page | Brittle selectors, fixed waits and shared data make e2e suites flaky | playwright.dev best-practices | `/agentic-sdlc:e2e-suite` checklist (`skills/e2e-suite/reference.md`), `e2e_lint.py` |
+| Group test failures by root cause before fixing any | One cause often fails many tests | project rule | `/agentic-sdlc:triage-failures` |
+| Explore the running app in charters and record what each one covered | Untested areas show up in the report instead of passing silently | project rule | `/agentic-sdlc:explore` |
 
 ## Writing (project rules)
 
