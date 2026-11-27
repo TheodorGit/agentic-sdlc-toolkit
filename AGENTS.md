@@ -32,6 +32,9 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
   domain, or an established practice where neither exists. Each new practice gets a row in
   `docs/BEST_PRACTICES.md` ("project rule" when no outside doc covers it). A fix cites none:
   its `## Sources` says `None: a fix`.
+- Every skill, new or rebuilt, is built with Anthropic's skill-creator skill
+  (`anthropic-skills:skill-creator`) and its eval loop. Iterations use cheap eval prompts; a full
+  run of the skill's real task is the live run the first rule asks for.
 - Skill and hook scripts use only the Python standard library, so they run wherever the
   plugin is installed.
 - Reviewer agents never get write tools (Edit, Write, NotebookEdit, Bash).

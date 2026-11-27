@@ -35,7 +35,7 @@ Run the exercises from the repo root in a session started with
 | `/model [model]` | Switches model | Hard reasoning vs. quick edits | Switch to a smaller model for a rename, then back | |
 | `/effort [level]` | Sets reasoning effort | Raise it for design, lower it for routine work | `/effort status` | |
 | `/permissions` | Manages allow, ask and deny rules | Fewer prompts for safe commands; blocking risky ones | Find the `.env` deny rules from `.claude/settings.json` | |
-| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's three hooks: `commit_rules`, `lint_on_edit`, `team_gate` | |
+| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's four hooks: `commit_rules`, `explore_report_gate`, `lint_on_edit`, `team_gate` | |
 | `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
 | `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
 | `/mcp` | Manages MCP servers | Adding tools such as a browser; turning a plugin's server off | Run it and find `plugin:agentic-sdlc:playwright`, the browser `explore` and `e2e-suite` drive | |

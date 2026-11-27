@@ -10,6 +10,9 @@ Sources that are not code.claude.com pages:
 - `playwright.dev best-practices`: https://playwright.dev/docs/best-practices (read 2026-11-26)
 - `git`: https://git-scm.com/docs/gitignore (read 2026-11-26)
 - `pre-commit`: https://pre-commit.com/ (read 2026-11-26)
+- `owasp-wstg`: OWASP Web Security Testing Guide v4.2, https://wstg.owasp.org/v4.2/ (read 2026-11-26)
+- `explore-it`: Elisabeth Hendrickson, *Explore It!* (Pragmatic Bookshelf, 2013),
+  https://pragprog.com/titles/ehxta/explore-it/ (page read 2026-11-26; the book itself cannot be fetched)
 - `validator`: the output of `claude plugin validate --strict`
 - `project rule`: this repo's own rule; no outside doc covers it
 
@@ -57,6 +60,8 @@ Sources that are not code.claude.com pages:
 | Every Python script a skill bundles has tests | A skill's script runs unseen in other people's repos | project rule | SKL-5 |
 | `disable-model-invocation: true` for skills that commit, push or drive an app | Only a person should trigger them | skills | `ship` (`tests/test_manifests.py`) |
 | Test each skill with the models it runs on, in real usage scenarios; here Sonnet and Opus (live checks never use Haiku, by project choice) | "Skills act as additions to models, so effectiveness depends on the underlying model" | skill-authoring | manual (model per run recorded in `docs/verification-log.md`; `AGENTS.md` requires a live run but names no model) |
+| Build and rebuild every skill with Anthropic's skill-creator and its eval loop (test prompts with and without the skill, reviewed results) | Iterating on cheap eval prompts finds weak instructions before an expensive live run does | project rule | `AGENTS.md` (manual) |
+| Steps a skill must not skip are a structured file checked by a script, and a hook holds the output until the check passes | Claude can skip a step written as prose; a script and a hook run whether or not it follows the skill | skill-authoring, skills, hooks | `/agentic-sdlc:explore` (`explore_check.py`, hook `explore_report_gate`) |
 
 ## Hooks
 
@@ -65,9 +70,9 @@ Sources that are not code.claude.com pages:
 | Reference scripts via `"$CLAUDE_PROJECT_DIR"` or `${CLAUDE_PLUGIN_ROOT}` | Hooks run from varying working directories | hooks | HK-1 |
 | Test every hook script | A broken hook can block every session | hooks-guide | HK-2 |
 | Stop hooks check `stop_hook_active` | Prevents an endless stop loop | hooks | HK-3 |
-| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
+| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate`, `explore_report_gate` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
 | Feed tool-result problems back with PostToolUse `decision: "block"` | Claude fixes them in the same turn | hooks | `lint_on_edit` |
-| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | all three hooks, pipe tests on malformed input |
+| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | all four hooks, pipe tests on malformed input |
 | Hooks are best-effort; hard limits go in permissions | A timeout lets the call proceed | hooks | SET-3 |
 
 ## Plugins and marketplaces
@@ -99,7 +104,8 @@ Sources that are not code.claude.com pages:
 | Install the repo's pre-commit hooks in every clone | Hooks are per-clone; a fresh clone runs none | pre-commit | GIT-1 (manual: CI never has hooks) |
 | Write browser tests to Playwright's best practices, with locators taken from the live page | Brittle selectors, fixed waits and shared data make e2e suites flaky | playwright.dev best-practices | `/agentic-sdlc:e2e-suite` checklist (`skills/e2e-suite/reference.md`), `e2e_lint.py` |
 | Group test failures by root cause before fixing any | One cause often fails many tests | project rule | `/agentic-sdlc:triage-failures` |
-| Explore the running app in charters and record what each one covered | Untested areas show up in the report instead of passing silently | project rule | `/agentic-sdlc:explore` |
+| Explore the running app in charters and record what each one covered, applying a numbered heuristic list, each marked applied or not applicable, with markup payloads that never open a dialog | Untested areas show up in the report instead of passing silently | owasp-wstg, explore-it, skill-authoring, project rule | `/agentic-sdlc:explore` (`skills/explore/reference.md` H-1 to H-9, `tests/test_manifests.py`) |
+| Run checks that can lock the test account last | A lockout ends the rest of the run | owasp-wstg | `/agentic-sdlc:explore` (H-9) |
 
 ## Writing (project rules)
 

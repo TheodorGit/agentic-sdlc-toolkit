@@ -264,6 +264,56 @@ def test_no_agent_gets_browser_tools():
             assert "mcp__" not in str(meta.get("tools", "")), path.name
 
 
+EXPLORE = PLUGIN_ROOT / "skills/explore"
+
+
+def test_explore_payloads_never_open_a_dialog():
+    # A dialog stalls the browser tools until something closes it.
+    for name in ("SKILL.md", "reference.md"):
+        text = (EXPLORE / name).read_text(encoding="utf-8")
+        assert not re.search(r"\b(alert|confirm|prompt)\(", text), name
+
+
+def test_explore_preapproves_dialog_handling():
+    meta = audit.parse_frontmatter((EXPLORE / "SKILL.md").read_text(encoding="utf-8"))
+    allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
+    assert f"{MCP_PREFIX}__browser_handle_dialog" in allowed
+
+
+def test_explore_heuristics_are_numbered():
+    text = (EXPLORE / "reference.md").read_text(encoding="utf-8")
+    assert all(f"**H-{n} " in text for n in range(1, 10))
+    assert "| Charter | Source | Status | Heuristics | Notes |" in text
+
+
+def test_explore_runs_on_opus():
+    meta = audit.parse_frontmatter((EXPLORE / "SKILL.md").read_text(encoding="utf-8"))
+    assert meta.get("model") == "opus"
+
+
+def test_explore_report_gate_is_wired():
+    entries = json.loads((PLUGIN_ROOT / "hooks/hooks.json").read_text(
+        encoding="utf-8"))["hooks"]["PreToolUse"]
+    [entry] = [e for e in entries if e["matcher"] == "Write"]
+    [hook] = entry["hooks"]
+    assert hook["command"] == 'python "${CLAUDE_PLUGIN_ROOT}/hooks/explore_report_gate.py"'
+    assert (PLUGIN_ROOT / "hooks/explore_report_gate.py").is_file()
+    assert (EXPLORE / "scripts/explore_check.py").is_file()  # the hook's one dependency
+
+
+def test_explore_runs_only_its_check_script():
+    text = (EXPLORE / "SKILL.md").read_text(encoding="utf-8")
+    allowed = str(audit.parse_frontmatter(text)["allowed-tools"])
+    command = '"${CLAUDE_SKILL_DIR}/scripts/explore_check.py"'
+    for tool in ("Bash", "PowerShell"):
+        for python in ("python", "python3"):
+            assert f"{tool}({python} {command} *)" in allowed, (tool, python)
+    assert "Bash(python *)" not in allowed and "Write" not in allowed
+    body = text.split("---", 2)[2]
+    for form in ("<run> --design <file>", "<run> --file <file>", "<run> --coverage", "<run>`"):
+        assert f"python {command} {form}" in body, form
+
+
 def test_every_component_has_a_best_practices_row():
     rows = [line for line in (ROOT / "docs/BEST_PRACTICES.md").read_text(
         encoding="utf-8").splitlines() if line.startswith("|")]
