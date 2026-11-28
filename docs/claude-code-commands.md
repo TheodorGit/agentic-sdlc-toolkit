@@ -37,7 +37,7 @@ Run the exercises from the repo root in a session started with
 | `/permissions` | Manages allow, ask and deny rules | Fewer prompts for safe commands; blocking risky ones | Find the `.env` deny rules from `.claude/settings.json` | |
 | `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's four hooks: `commit_rules`, `explore_report_gate`, `lint_on_edit`, `team_gate` | |
 | `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
-| `/agentic-sdlc:small-change [what]` | Makes a small fix without spec or plan, checks its size, runs the local checks, hands off to ship | A typo or a one-function bug | In a scratch repo: ask for a typo fix, then for "user accounts with login" and see it edit nothing and give a `/agentic-sdlc:spec` line | |
+| `/agentic-sdlc:small-change [what]` | Makes a small fix without spec or plan, checks its size, runs the local checks, hands off to `/agentic-sdlc:commit` | A typo or a one-function bug | In a scratch repo: ask for a typo fix, then for "user accounts with login" and see it edit nothing and give a `/agentic-sdlc:spec` line | |
 | `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
 | `/mcp` | Manages MCP servers | Adding tools such as a browser; turning a plugin's server off | Run it and find `plugin:agentic-sdlc:playwright`, the browser `explore` and `e2e-suite` drive | |
 | `claude -w <name>` | Starts a session in a new git worktree | Parallel work without conflicts | (after the first commit) `claude -w try-feature` | |

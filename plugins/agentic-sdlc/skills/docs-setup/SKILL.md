@@ -92,5 +92,5 @@ set.
 - Every item marked "(unverified)", with its flow doc.
 - Where pre-commit was found, or how to add it (step 5.3), and that the install line in
   `AGENTS.md` (Commands) should end with the hook install, e.g. `.venv/Scripts/pre-commit install`.
-- Next steps: review the docs, run `pre-commit install`, then commit with `/agentic-sdlc:ship`
-  (from then on, ship's docs-updater step keeps the flow docs current).
+- Next steps: review the docs, run `pre-commit install`, then commit with `/agentic-sdlc:commit`
+  (from then on, its docs-updater step keeps the flow docs current).

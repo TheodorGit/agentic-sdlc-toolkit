@@ -94,10 +94,14 @@ def test_every_push_form_asks_first():
     assert not missing, f"push must ask first; missing ask rules: {missing}"
 
 
-def test_ship_skill_is_human_triggered_only():
-    text = (PLUGIN_ROOT / "skills/ship/SKILL.md").read_text(encoding="utf-8")
+def test_commit_skill_is_human_triggered_only():
+    # Not named ship: the built-in /ship pushes, so typing /ship must never mean this skill.
+    assert not (PLUGIN_ROOT / "skills/ship").exists()
+    text = (PLUGIN_ROOT / "skills/commit/SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)
     assert meta["disable-model-invocation"] is True  # it commits, so only a person starts it
+    assert "push" not in str(meta["allowed-tools"])
+    assert "/security-review" in text.split("---", 2)[2]
 
 
 def test_docs_updater_edits_but_never_runs_commands():
@@ -165,8 +169,8 @@ def test_spec_and_plan_reviewer_use_the_same_labels():
     assert "UI-1" in texts["skills/spec/SKILL.md"]
 
 
-def test_ship_home_folder_pattern():
-    text = (PLUGIN_ROOT / "skills/ship/SKILL.md").read_text(encoding="utf-8")
+def test_commit_home_folder_pattern():
+    text = (PLUGIN_ROOT / "skills/commit/SKILL.md").read_text(encoding="utf-8")
     pattern = re.compile(re.search(r"\(pattern\s+`([^`]+)`\)", text).group(1), re.I)
     for hit in (r"C:\Users\a", "/home/a", "~/.claude", r"~\x", "$HOME/x", r"%USERPROFILE%\x"):
         assert pattern.search(hit), hit
@@ -320,7 +324,8 @@ SIZE_CHECK = '"${CLAUDE_SKILL_DIR}/scripts/size_check.py"'
 
 
 def test_small_change_never_commits():
-    # Ship stays the only commit path, so the docs check, rules review and Gate 2 still apply.
+    # The commit skill stays the only commit path, so the docs check, rules review and Gate 2
+    # still apply.
     text = (SMALL / "SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)
     assert "disable-model-invocation" not in meta  # Claude may start it: it never commits
@@ -333,7 +338,7 @@ def test_small_change_never_commits():
     assert allowed == expected
     assert not [e for e in allowed if re.search(r"\b(add|commit|push)\b", e)]
     body = text.split("---", 2)[2]
-    assert "/agentic-sdlc:ship" in body and f"python {SIZE_CHECK}" in body
+    assert "/agentic-sdlc:commit" in body and f"python {SIZE_CHECK}" in body
 
 
 def test_small_change_limit_line_matches_template():

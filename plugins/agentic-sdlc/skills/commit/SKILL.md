@@ -1,12 +1,12 @@
 ---
-name: ship
+name: commit
 description: Commits the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
 argument-hint: "[what the change does, used for the commit message]"
 disable-model-invocation: true
 allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare)
 ---
 
-# Ship a change: docs, checks, rules review, human approval, commit
+# Commit a change: docs, checks, rules review, human approval, commit
 
 There are two human gates. Gate 2: nothing is committed until the human approves the
 summary. Gate 3: nothing is ever pushed by this skill. Stop at the first failing step and
@@ -104,7 +104,7 @@ Show, in this order:
    `[a-z]:[\\/]users[\\/]|/home/|/users/|~[\\/]|\$home|%userprofile%`) and list each hit as
    `path:line: text`, or write `no home folder paths found`. With no plan in the add-list,
    write `Plans: none`.
-3. **Docs:** the docs every docs-updater run in this ship changed, each with its reason, or
+3. **Docs:** the docs every docs-updater run in this run changed, each with its reason, or
    the "no change" reason; then the `Docs-checked:` line if step 5 added one. Skip when step 2
    did not run.
 4. **Checks:** the verifier's table.
@@ -134,4 +134,6 @@ Show `git log -1 --stat` afterwards.
 ## 8. Gate 3: never push
 
 Do not run `git push`. Print the command the human would run (for example
-`git push -u origin <branch>`) and say pushing needs their go.
+`git push -u origin <branch>`) and say pushing needs their go. Then print:
+`Before pushing, run /security-review (it reviews the branch against origin's default branch
+and needs an origin remote).` Run no command for this step.

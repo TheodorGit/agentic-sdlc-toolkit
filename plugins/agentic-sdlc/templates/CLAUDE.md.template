@@ -7,11 +7,13 @@
   table: one row per acceptance criterion and UI contract item, naming the change and the test.
 - Plan mode saves plans in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is
   committed with the change it describes and uses repo-relative paths, never a home folder path.
-- When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:ship`. Only a
+- When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:commit`. Only a
   person can start it; it runs the checks and the rules review, commits after the user approves,
   and never pushes.
+- The built-in `/ship` pushes and opens a pull request; this repo commits through
+  `/agentic-sdlc:commit`.
 - A small change or fix goes through `/agentic-sdlc:small-change` (no spec or plan), then
-  `/agentic-sdlc:ship`. Start it only when the change is clearly within the limits, never for a
+  `/agentic-sdlc:commit`. Start it only when the change is clearly within the limits, never for a
   step of a change already in progress or planned; ask the user otherwise.
 - When tests fail, run `/agentic-sdlc:triage-failures` on the run output before fixing.
 - <Claude-only lines go here: plugins or MCP servers to load, permission mode for this repo,

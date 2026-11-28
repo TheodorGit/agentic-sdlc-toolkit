@@ -8,14 +8,14 @@ Claude does the work in every phase; a person approves at three gates. Component
 | Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps, each pointing to the template in `templates/` that fixes it; `/agentic-sdlc:docs-setup` writes the flow docs, architecture and index from the code and installs the docs check (`pre-commit install` is the owner's step) | - |
 | Specify | `/agentic-sdlc:spec` reads the docs index, flow docs and design brief, asks the framing questions, drafts the details for review, then writes `docs/spec/<date>-<topic>.md` with checkable acceptance criteria, a numbered UI contract for UI work, labelled assumptions and open questions | - |
 | Plan | plan mode (built-in), then the `plan-reviewer` agent; a plan built from a spec starts with `Spec: <path>` and has a `## Coverage` table with one row per acceptance criterion and UI contract item, which the reviewer checks; it also checks that the pages a plan cites under `## Sources` say what it claims | **Gate 1:** approve the plan after the review |
-| Small change | `/agentic-sdlc:small-change` skips spec, plan and plan review for a change within the size limits (3 code files, 100 lines unless `AGENTS.md` sets its own): `size_check.py` measures it, the local checks run, then `/agentic-sdlc:ship`. A bigger request edits nothing and gets slices plus a `/agentic-sdlc:spec` line | No Gate 1 (no plan); Gates 2 and 3 still hold through ship |
+| Small change | `/agentic-sdlc:small-change` skips spec, plan and plan review for a change within the size limits (3 code files, 100 lines unless `AGENTS.md` sets its own): `size_check.py` measures it, the local checks run, then `/agentic-sdlc:commit`. A bigger request edits nothing and gets slices plus a `/agentic-sdlc:spec` line | No Gate 1 (no plan); Gates 2 and 3 still hold through `commit` |
 | Build | Claude in acceptEdits or auto mode; `lint_on_edit` hook; `team_gate` hook for agent teams; `/agentic-sdlc:e2e-suite write` adds browser tests with locators taken from the live page through the `playwright` MCP server | - |
 | Verify | `verifier` agent runs the repo's documented checks; `/agentic-sdlc:explore` (human-triggered) explores the running app in a headless browser and reports confirmed bugs with evidence; the `explore_report_gate` hook holds its report until `explore_check.py` passes on the charter files | - |
 | Triage failures | `/agentic-sdlc:triage-failures` groups a run's failures by root cause into a short report, with optional defect drafts | - |
 | Review | `rules-reviewer` agent checks the change against `CLAUDE.md`, `AGENTS.md`, `.claude/rules/`; `/agentic-sdlc:e2e-suite review` checks browser tests against Playwright's best practices | - |
-| Docs | `docs-updater` agent, run by `/agentic-sdlc:ship` when `docs/flows/` exists: updates the flow docs, architecture and index to match the change, edits nothing else (ship compares the repo before and after) | reviewed at Gate 2 with the code |
-| Commit | `/agentic-sdlc:ship` (docs-updater, verifier, rules-reviewer, summary); `commit_rules` hook; `ask` rule on `git commit`; the git `commit-msg` docs check (no Claude) blocks a commit that changes a listed file without its flow doc or a `Docs-checked:` line | **Gate 2:** approve the files, docs and message before the commit |
-| Push / merge | `/agentic-sdlc:ship` stops and prints the command; `ask` rule on `git push` | **Gate 3:** approve the push |
+| Docs | `docs-updater` agent, run by `/agentic-sdlc:commit` when `docs/flows/` exists: updates the flow docs, architecture and index to match the change, edits nothing else (`commit` compares the repo before and after) | reviewed at Gate 2 with the code |
+| Commit | `/agentic-sdlc:commit` (docs-updater, verifier, rules-reviewer, summary; not the built-in `/ship`, which pushes); `commit_rules` hook; `ask` rule on `git commit`; the git `commit-msg` docs check (no Claude) blocks a commit that changes a listed file without its flow doc or a `Docs-checked:` line | **Gate 2:** approve the files, docs and message before the commit |
+| Push / merge | `/agentic-sdlc:commit` stops, prints the command and says to run `/security-review` (built-in) first; `ask` rule on `git push` | **Gate 3:** approve the push |
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ flowchart LR
     G3 -- yes --> U[Push]
 ```
 
-Gate 2 and Gate 3 are each held twice: by the `ship` skill, which never commits in the same
+Gate 2 and Gate 3 are each held twice: by the `commit` skill, which never commits in the same
 turn as its summary and never pushes, and by `ask` permission rules in
 `.claude/settings.json`, which make Claude Code ask before any `git commit` or `git push`
 whatever started it.

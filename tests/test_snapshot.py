@@ -1,4 +1,4 @@
-"""snapshot.py, ship's before/after check on what docs-updater changed."""
+"""snapshot.py, the commit skill's before/after check on what docs-updater changed."""
 
 import subprocess
 import sys
@@ -6,7 +6,7 @@ import sys
 import pytest
 from conftest import PLUGIN_ROOT
 
-SCRIPT = PLUGIN_ROOT / "skills" / "ship" / "scripts" / "snapshot.py"
+SCRIPT = PLUGIN_ROOT / "skills" / "commit" / "scripts" / "snapshot.py"
 
 
 def snap(root, *args):
@@ -64,10 +64,10 @@ def test_bad_usage_and_non_git_dir(tmp_path):
     assert done.returncode == 2 and done.stderr.startswith("snapshot.py:")
 
 
-def test_ship_allows_exactly_the_two_snapshot_commands():
+def test_commit_allows_exactly_the_two_snapshot_commands():
     from conftest import audit
 
-    text = (PLUGIN_ROOT / "skills/ship/SKILL.md").read_text(encoding="utf-8")
+    text = (PLUGIN_ROOT / "skills/commit/SKILL.md").read_text(encoding="utf-8")
     allowed = str(audit.parse_frontmatter(text)["allowed-tools"])
     for mode in ("save", "compare"):
         command = f'python "${{CLAUDE_SKILL_DIR}}/scripts/snapshot.py" {mode}'

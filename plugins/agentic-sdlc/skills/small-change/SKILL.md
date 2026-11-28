@@ -1,6 +1,6 @@
 ---
 name: small-change
-description: Makes a small, clearly bounded change or fix without a spec or plan. Checks it against size limits first, splits anything bigger, runs the repo's local checks and hands off to /agentic-sdlc:ship; never commits. Use when the user asks for a small change or fix, such as a typo, a one-function bug fix or a renamed label, even when they do not say "small change". Not for a step of a change already in progress or of a planned change. When it is not clear the change is small, ask the user before starting.
+description: Makes a small, clearly bounded change or fix without a spec or plan. Checks it against size limits first, splits anything bigger, runs the repo's local checks and hands off to /agentic-sdlc:commit; never commits. Use when the user asks for a small change or fix, such as a typo, a one-function bug fix or a renamed label, even when they do not say "small change". Not for a step of a change already in progress or of a planned change. When it is not clear the change is small, ask the user before starting.
 argument-hint: "[what to change or fix]"
 model: opus
 allowed-tools: Read, Glob, Grep, Bash(git status --porcelain), PowerShell(git status --porcelain), Bash(python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *)
@@ -10,7 +10,7 @@ allowed-tools: Read, Glob, Grep, Bash(git status --porcelain), PowerShell(git st
 
 A one-line fix should not need a spec, a plan and a plan review, but it still needs the size
 check, the repo's checks and a reviewed commit. This skill is that short path. It edits,
-checks and reports; committing stays with `/agentic-sdlc:ship`, so the docs check, the rules
+checks and reports; committing stays with `/agentic-sdlc:commit`, so the docs check, the rules
 review and the human approval still happen.
 
 `scripts/size_check.py` measures the change for you. It prints the limits, the code files
@@ -44,7 +44,7 @@ so your estimate and the final measurement use the same numbers. Read `AGENTS.md
 `CLAUDE.md` for the repo's rules and its Commands section.
 
 Run `git status --porcelain`. Changes already in the tree would ride along into the commit,
-because ship commits the whole tree, so ask before going on, with the choices "Continue
+because the commit skill commits the whole tree, so ask before going on, with the choices "Continue
 anyway" and "Stop". On "Continue anyway", run
 `python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" --save-baseline` so those changes do not
 count against this one. On a clean tree, run
@@ -104,7 +104,7 @@ documents no local checks, say that this is a gap in its SDLC and go on.
 Give the verdict line, the files changed, the size check's numbers, and a table of the checks
 (command, exit code, summary line). End with:
 
-`Next: run /agentic-sdlc:ship <one-line summary>.`
+`Next: run /agentic-sdlc:commit <one-line summary>.`
 
-Do not run `git add`, `git commit` or `git push`: ship is the one path to a commit, so every
+Do not run `git add`, `git commit` or `git push`: the commit skill is the one path to a commit, so every
 change gets the same docs check, rules review and human approval.
