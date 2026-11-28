@@ -17,8 +17,11 @@ report why; do not work around a failure.
 Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo root.
 
 - Stop if the first line says `HEAD (no branch)` (detached HEAD) or if no file is listed.
-- Build the **add-list**: every modified, added, deleted, renamed (both paths) and untracked
-  path. Git-ignored files do not appear, so they are already out.
+- Build the **add-list**: every modified, added, deleted, renamed and untracked path.
+  Git-ignored files do not appear, so they are already out. For a rename already staged
+  (`R` in the index column, `R  old -> new`), only the new path goes in: git has already
+  staged the old path's removal, and `git add` refuses a path that is in neither the work
+  tree nor the index, which fails the whole add.
 - Leave out junk even when it is not ignored, and list it as excluded: `*.stackdump`,
   `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ruff_cache/`, `.DS_Store`, `Thumbs.db`,
   editor swap files. Leave out anything that looks like a secret (`.env`, `*.pem`, `*.key`,
@@ -116,12 +119,13 @@ this summary.
 
 ## 7. Commit, only after approval
 
-On an explicit approval in the human's next message:
+On an explicit approval in the human's next message, run these as two separate commands, never
+joined with `;` or `&&`:
 
-```
-git add -- <every path in the add-list>
-git commit -m "<approved subject>"
-```
+1. `git add -- <every path in the add-list>` on its own. If it exits non-zero, stop: show
+   its output and commit nothing. Never run `git commit` after a failed `git add`: the commit
+   would hold only what was staged before, not the approved change.
+2. `git commit -m "<approved subject>"`.
 
 With a `Docs-checked:` line, pass it as a second `-m`:
 `git commit -m "<approved subject>" -m "Docs-checked: <reason>"`.
@@ -135,5 +139,6 @@ Show `git log -1 --stat` afterwards.
 
 Do not run `git push`. Print the command the human would run (for example
 `git push -u origin <branch>`) and say pushing needs their go. Then print:
-`Before pushing, run /security-review (it reviews the branch against origin's default branch
-and needs an origin remote).` Run no command for this step.
+`Before pushing, run /security-review (it reviews the branch against origin/HEAD; if it fails
+with "ambiguous argument 'origin/HEAD...'", run git remote set-head origin <default branch>
+once, then retry).` Run no command for this step.

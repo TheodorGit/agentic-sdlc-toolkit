@@ -101,7 +101,8 @@ def test_commit_skill_is_human_triggered_only():
     meta = audit.parse_frontmatter(text)
     assert meta["disable-model-invocation"] is True  # it commits, so only a person starts it
     assert "push" not in str(meta["allowed-tools"])
-    assert "/security-review" in text.split("---", 2)[2]
+    body = text.split("---", 2)[2]
+    assert "/security-review" in body and "git remote set-head origin" in body
 
 
 def test_docs_updater_edits_but_never_runs_commands():
@@ -167,6 +168,21 @@ def test_spec_and_plan_reviewer_use_the_same_labels():
                for label in ("Spec:", "## Coverage", "UI contract") if label not in text]
     assert not missing, missing
     assert "UI-1" in texts["skills/spec/SKILL.md"]
+
+
+def test_commit_adds_alone_and_skips_staged_rename_old_paths():
+    # `git add` fails on a staged rename's old path, and a commit run after a failed add holds
+    # only what was staged before, not the approved change.
+    body = (PLUGIN_ROOT / "skills/commit/SKILL.md").read_text(encoding="utf-8").split("---", 2)[2]
+
+    def section(n):
+        return " ".join(body.split(f"## {n}.", 1)[1].split("\n## ", 1)[0].split())
+
+    collect, step7 = section(1), section(7)
+    assert "`R` in the index column" in collect and "only the new path goes in" in collect
+    assert "never joined with `;` or `&&`" in step7
+    assert "on its own. If it exits non-zero, stop" in step7
+    assert "Never run `git commit` after a failed `git add`" in step7
 
 
 def test_commit_home_folder_pattern():
