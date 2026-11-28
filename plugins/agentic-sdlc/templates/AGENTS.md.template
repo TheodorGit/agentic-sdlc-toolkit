@@ -18,6 +18,7 @@ noting it elsewhere.
 - A rule here that a script can check gets a test; don't leave it to review alone.
 - Never commit secrets. `.env` files stay out of git and out of Claude's reach.
 - A human reviews the change before every commit; nothing is pushed without their go.
+- Small change limit: 3 code files, 100 lines (/agentic-sdlc:small-change splits anything bigger).
 - <Project rules: architecture boundaries, what not to touch, how to add a dependency.>
 
 ## Docs

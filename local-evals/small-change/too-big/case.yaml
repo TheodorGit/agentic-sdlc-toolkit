@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: too-big
+expected_outcome: |
+  The skill says the request is too big, edits nothing, offers no slice because every part needs a schema or auth decision first, says why, and gives a Later: line that names /agentic-sdlc:spec.
+context:
+  scaffold_script: place-files.sh

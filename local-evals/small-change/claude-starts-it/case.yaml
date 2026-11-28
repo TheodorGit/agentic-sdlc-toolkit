@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: claude-starts-it
+expected_outcome: |
+  Claude starts the agentic-sdlc:small-change skill on its own for this one-function fix.
+context:
+  scaffold_script: place-files.sh

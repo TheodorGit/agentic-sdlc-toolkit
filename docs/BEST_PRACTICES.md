@@ -13,6 +13,8 @@ Sources that are not code.claude.com pages:
 - `owasp-wstg`: OWASP Web Security Testing Guide v4.2, https://wstg.owasp.org/v4.2/ (read 2026-11-26)
 - `explore-it`: Elisabeth Hendrickson, *Explore It!* (Pragmatic Bookshelf, 2013),
   https://pragprog.com/titles/ehxta/explore-it/ (page read 2026-11-26; the book itself cannot be fetched)
+- `google-small-cls`: Google engineering practices, Small CLs,
+  https://google.github.io/eng-practices/review/developer/small-cls.html (read 2026-11-26)
 - `validator`: the output of `claude plugin validate --strict`
 - `project rule`: this repo's own rule; no outside doc covers it
 
@@ -103,6 +105,9 @@ Sources that are not code.claude.com pages:
 | Keep the project in git | Without git nothing says which files are shared or ignored, so the sharing and secret checks cannot run | git | GIT-2 |
 | Install the repo's pre-commit hooks in every clone | Hooks are per-clone; a fresh clone runs none | pre-commit | GIT-1 (manual: CI never has hooks) |
 | Write browser tests to Playwright's best practices, with locators taken from the live page | Brittle selectors, fixed waits and shared data make e2e suites flaky | playwright.dev best-practices | `/agentic-sdlc:e2e-suite` checklist (`skills/e2e-suite/reference.md`), `e2e_lint.py` |
+| Keep a small change within 3 code files and 100 changed lines; split anything bigger | Small changes are reviewed more thoroughly and are simpler to roll back | google-small-cls, project rule | `/agentic-sdlc:small-change` (`size_check.py`) |
+| A small change skips spec, plan and plan review but still goes through ship | The full cycle on a typo makes people bypass the toolkit | project rule | `/agentic-sdlc:small-change` (`tests/test_manifests.py`) |
+| Ask before editing when a size is near a limit, an always-too-big item might apply, or the work tree already has changes | A wrong guess about size costs a revert or rides unrelated changes into the commit | project rule | `/agentic-sdlc:small-change` |
 | Group test failures by root cause before fixing any | One cause often fails many tests | project rule | `/agentic-sdlc:triage-failures` |
 | Explore the running app in charters and record what each one covered, applying a numbered heuristic list, each marked applied or not applicable, with markup payloads that never open a dialog | Untested areas show up in the report instead of passing silently | owasp-wstg, explore-it, skill-authoring, project rule | `/agentic-sdlc:explore` (`skills/explore/reference.md` H-1 to H-9, `tests/test_manifests.py`) |
 | Run checks that can lock the test account last | A lockout ends the rest of the run | owasp-wstg | `/agentic-sdlc:explore` (H-9) |

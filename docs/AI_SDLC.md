@@ -8,6 +8,7 @@ Claude does the work in every phase; a person approves at three gates. Component
 | Set up the repo | `/agentic-sdlc:audit` scores the Claude Code setup and lists the gaps, each pointing to the template in `templates/` that fixes it; `/agentic-sdlc:docs-setup` writes the flow docs, architecture and index from the code and installs the docs check (`pre-commit install` is the owner's step) | - |
 | Specify | `/agentic-sdlc:spec` reads the docs index, flow docs and design brief, asks the framing questions, drafts the details for review, then writes `docs/spec/<date>-<topic>.md` with checkable acceptance criteria, a numbered UI contract for UI work, labelled assumptions and open questions | - |
 | Plan | plan mode (built-in), then the `plan-reviewer` agent; a plan built from a spec starts with `Spec: <path>` and has a `## Coverage` table with one row per acceptance criterion and UI contract item, which the reviewer checks; it also checks that the pages a plan cites under `## Sources` say what it claims | **Gate 1:** approve the plan after the review |
+| Small change | `/agentic-sdlc:small-change` skips spec, plan and plan review for a change within the size limits (3 code files, 100 lines unless `AGENTS.md` sets its own): `size_check.py` measures it, the local checks run, then `/agentic-sdlc:ship`. A bigger request edits nothing and gets slices plus a `/agentic-sdlc:spec` line | No Gate 1 (no plan); Gates 2 and 3 still hold through ship |
 | Build | Claude in acceptEdits or auto mode; `lint_on_edit` hook; `team_gate` hook for agent teams; `/agentic-sdlc:e2e-suite write` adds browser tests with locators taken from the live page through the `playwright` MCP server | - |
 | Verify | `verifier` agent runs the repo's documented checks; `/agentic-sdlc:explore` (human-triggered) explores the running app in a headless browser and reports confirmed bugs with evidence; the `explore_report_gate` hook holds its report until `explore_check.py` passes on the charter files | - |
 | Triage failures | `/agentic-sdlc:triage-failures` groups a run's failures by root cause into a short report, with optional defect drafts | - |
@@ -25,6 +26,9 @@ flowchart LR
     PR --> G1{Gate 1: plan approved?}
     G1 -- no --> P
     G1 -- yes --> B[Build]
+    SC[small-change] -- too big --> S
+    SC --> LC[local checks]
+    LC --> D
     B --> D[docs-updater]
     D --> V[verifier]
     V -- fail --> T[triage-failures]

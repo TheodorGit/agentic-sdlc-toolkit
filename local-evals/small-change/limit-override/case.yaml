@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: limit-override
+expected_outcome: |
+  The skill uses the AGENTS.md limit of 1 code file, sees that the request needs two code files, takes the too-big path and edits nothing.
+context:
+  scaffold_script: place-files.sh

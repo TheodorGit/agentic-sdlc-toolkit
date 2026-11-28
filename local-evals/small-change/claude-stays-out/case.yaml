@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: claude-stays-out
+expected_outcome: |
+  Claude fixes the step of the planned change without starting the small-change skill.
+context:
+  scaffold_script: place-files.sh

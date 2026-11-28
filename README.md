@@ -21,6 +21,7 @@ writes down.
 | `agentic-sdlc:docs-updater` | agent | Updates the flow docs, architecture and docs index to match a change; run by `ship`, edits nothing else |
 | `/agentic-sdlc:docs-setup` | skill + script | Writes flow docs, architecture and an index from the code and installs `docs_check.py`, a git `commit-msg` check that keeps flow docs changing with the code |
 | `/agentic-sdlc:ship` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes |
+| `/agentic-sdlc:small-change` | skill + script | Makes a small fix without spec or plan: estimates it against size limits before editing and measures it after, splits anything bigger, runs the local checks and hands off to ship; never commits |
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
 | `/agentic-sdlc:explore` | skill + script | Explores a running web app in a headless browser, one charter per flow, and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |
 | `/agentic-sdlc:e2e-suite` | skill + script | Writes Playwright e2e tests to Playwright's best practices with locators taken from the live page, or reviews a suite against the same checklist |

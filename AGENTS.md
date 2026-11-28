@@ -19,6 +19,7 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - Plugin check: `claude plugin validate --strict .` and `... plugins/agentic-sdlc` (no login
   needed; CI runs both)
 - Audit a repo: `python plugins/agentic-sdlc/skills/audit/scripts/audit.py <repo-path>`
+- Skill evals (use Claude, local only): `local-evals/<skill>/`, run with skill-creator
 - Work on the plugin live: `claude --plugin-dir plugins/agentic-sdlc`, then `/reload-plugins` after each edit
 
 ## Rules

@@ -10,6 +10,9 @@
 - When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:ship`. Only a
   person can start it; it runs the checks and the rules review, commits after the user approves,
   and never pushes.
+- A small change or fix goes through `/agentic-sdlc:small-change` (no spec or plan), then
+  `/agentic-sdlc:ship`. Start it only when the change is clearly within the limits, never for a
+  step of a change already in progress or planned; ask the user otherwise.
 - When tests fail, run `/agentic-sdlc:triage-failures` on the run output before fixing.
 - <Claude-only lines go here: plugins or MCP servers to load, permission mode for this repo,
   anything other coding agents do not need. Everything shared belongs in AGENTS.md.>

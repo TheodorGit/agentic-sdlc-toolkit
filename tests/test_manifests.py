@@ -4,6 +4,7 @@ claude plugin validate --strict also runs in CI, but it has a reported gap where
 skill and agent frontmatter passes, so these checks do not rely on it.
 """
 
+import importlib.util
 import json
 import re
 
@@ -312,6 +313,39 @@ def test_explore_runs_only_its_check_script():
     body = text.split("---", 2)[2]
     for form in ("<run> --design <file>", "<run> --file <file>", "<run> --coverage", "<run>`"):
         assert f"python {command} {form}" in body, form
+
+
+SMALL = PLUGIN_ROOT / "skills/small-change"
+SIZE_CHECK = '"${CLAUDE_SKILL_DIR}/scripts/size_check.py"'
+
+
+def test_small_change_never_commits():
+    # Ship stays the only commit path, so the docs check, rules review and Gate 2 still apply.
+    text = (SMALL / "SKILL.md").read_text(encoding="utf-8")
+    meta = audit.parse_frontmatter(text)
+    assert "disable-model-invocation" not in meta  # Claude may start it: it never commits
+    assert meta.get("model") == "opus"  # it judges size and slices before it edits
+    allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
+    expected = {"Read", "Glob", "Grep", "Bash(git status --porcelain)",
+                "PowerShell(git status --porcelain)"}
+    expected |= {f"{tool}({python} {SIZE_CHECK} *)" for tool in ("Bash", "PowerShell")
+                 for python in ("python", "python3")}
+    assert allowed == expected
+    assert not [e for e in allowed if re.search(r"\b(add|commit|push)\b", e)]
+    body = text.split("---", 2)[2]
+    assert "/agentic-sdlc:ship" in body and f"python {SIZE_CHECK}" in body
+
+
+def test_small_change_limit_line_matches_template():
+    spec = importlib.util.spec_from_file_location("size_check", SMALL / "scripts/size_check.py")
+    size_check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(size_check)
+    template = (PLUGIN_ROOT / "templates/AGENTS.md.template").read_text(encoding="utf-8")
+    [line] = [x for x in template.splitlines() if "Small change limit:" in x]
+    match = size_check.PATTERN.search(line)
+    assert match, line
+    assert (int(match.group(1)), int(match.group(2))) == (size_check.DEFAULT_FILES,
+                                                          size_check.DEFAULT_LINES)
 
 
 def test_every_component_has_a_best_practices_row():
