@@ -59,6 +59,15 @@ no file. Every other one names its file under `charters/` in `file` (letters, di
 `_`, `-`, ending `.json`; no two the same). Every `docs/flows/*.md` is the `source` of some
 entry.
 
+**`<run>/scope.json`**, written only by `explore_check.py <run> --scope` (the report hook
+blocks a hand-written one): the base ref, the changed paths, the `touched` flows with the paths
+that touched them, and the `untouched` flows. When it exists:
+
+- the reason `not touched by the change` fits only a flow it lists as untouched, and needs
+  `scope.json` to exist at all;
+- a touched flow may be skipped, in `charters.json` or in its charter file, only with the exact
+  reason `outside the focus`. A blocker in a touched flow makes its charter `partly`.
+
 ```json
 {"charters": [
   {"file": "01-sign-in.json", "charter": "Sign in", "source": "docs/flows/sign-in.md"},

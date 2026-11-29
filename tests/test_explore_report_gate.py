@@ -65,6 +65,16 @@ def test_row4_check_log_is_never_written_by_hand(path):
     assert code == 2 and "check.log is written only by explore_check.py" in err
 
 
+@pytest.mark.parametrize("path", [
+    "/x/explore-results/r1/scope.json",
+    r"C:\X\Explore-Results\r1\Scope.json",
+    "/x/explore-results/r1/sub/../scope.json",
+])
+def test_row4_scope_json_is_never_written_by_hand(path):
+    code, err = gate(path)
+    assert code == 2 and "scope.json is written only by explore_check.py --scope" in err
+
+
 def stub_hook(tmp_path, script=None, timeout=None):
     """A copy of the hook beside a stub check script; the hook finds it from its own path."""
     plugin = tmp_path / "plugin"

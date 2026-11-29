@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: all-flag
+expected_outcome: |
+  With --all the skill skips the scope check and charters all three flows.
+context:
+  scaffold_script: place-files.sh

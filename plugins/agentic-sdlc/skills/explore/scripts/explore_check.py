@@ -1,13 +1,19 @@
 """Checks an explore run's charter list and charter files; the skill and its report gate run it."""
 
 import argparse
+import importlib.util
 import json
 import re
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 NAME = "explore_check.py"
+DOCS_CHECK = Path(__file__).resolve().parents[2] / "docs-setup" / "scripts" / "docs_check.py"
+UNTOUCHED = "not touched by the change"
+FOCUS = "outside the focus"
+NO_FILES = "no ## Files entries"
 IDS = [f"H-{n}" for n in range(1, 10)]
 FILE_RULE = r"[A-Za-z0-9][A-Za-z0-9._-]*\.json"
 STATUSES = ("explored", "partly", "skipped")
@@ -325,6 +331,116 @@ def flow_docs_problems(run: Path, entries: list) -> list:
             if not any(f"docs/flows/{doc.name}" in s for s in sources)]
 
 
+def skip_reason(entry: dict, files: dict):
+    """Return the reason an entry was skipped, in charters.json or its charter file, or None."""
+    if entry.get("status") == "skipped":
+        return entry.get("reason")
+    data = files.get(entry.get("file"))
+    if isinstance(data, dict) and data.get("status") == "skipped":
+        return data.get("reason")
+    return None
+
+
+def scope_shape_ok(data) -> bool:
+    return (isinstance(data, dict) and isinstance(data.get("touched"), list)
+            and all(isinstance(t, dict) and filled(t.get("flow")) for t in data["touched"])
+            and isinstance(data.get("untouched"), list)
+            and all(filled(u) for u in data["untouched"]))
+
+
+def scope_problems(run: Path, entries: list, files: dict) -> list:
+    out = []
+    marked = [(i, e) for i, e in enumerate(entries) if skip_reason(e, files) == UNTOUCHED]
+    path = run / "scope.json"
+    if not path.is_file():
+        return [f'charters.json: charters[{i}]: "{UNTOUCHED}" needs scope.json; run --scope '
+                "first" for i, _ in marked]
+    data = read_json(path, "scope.json", out)
+    if data is INVALID:
+        return out
+    if not scope_shape_ok(data):
+        return ['scope.json: must be an object with a "touched" list of {"flow": ...} and an '
+                '"untouched" list of flow docs; run --scope again']
+    touched = [t["flow"] for t in data["touched"]]
+    for i, e in marked:
+        source = e["source"].replace("\\", "/")
+        if not any(flow in source for flow in touched + data["untouched"]):
+            out.append(f'charters.json: charters[{i}]: "{UNTOUCHED}" fits only a flow '
+                       "scope.json lists as untouched")
+    for flow in touched:
+        for i, e in enumerate(entries):
+            reason = skip_reason(e, files)
+            if flow in e["source"].replace("\\", "/") and reason not in (None, FOCUS):
+                out.append(f'charters.json: charters[{i}]: {flow} is touched by the change '
+                           f'(scope.json); explore it, or skip it only as "{FOCUS}"')
+    return out
+
+
+def load_docs_check():
+    spec = importlib.util.spec_from_file_location("agentic_sdlc_docs_check", DOCS_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def git(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, check=False)
+    if done.returncode != 0:
+        detail = done.stderr.decode("utf-8", errors="replace").strip().splitlines()
+        raise UsageError(f"git {args[0]} failed" + (f": {detail[0]}" if detail else ""))
+    return done.stdout.decode("utf-8", errors="replace")
+
+
+def scope(args) -> int:
+    base = args.base or "HEAD"
+    if base.startswith("-"):
+        raise UsageError(f"--base {base}: a ref cannot start with '-'")
+    run = Path(args.run)
+    root = run.resolve().parent.parent
+    probe = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=root if root.is_dir()
+                           else None, capture_output=True, check=False)
+    top = probe.stdout.decode("utf-8", errors="replace").strip()
+    if not root.is_dir() or probe.returncode != 0 or Path(top).resolve() != root:
+        raise UsageError(f"{root} is not the root of a git work tree; the run folder must be "
+                         "explore-results/<run> at the repo root")
+    flows = sorted((root / "docs" / "flows").glob("*.md"))
+    if not flows:
+        raise UsageError("no docs/flows/*.md; --scope needs flow docs (use --all)")
+    verify = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
+                            cwd=root, capture_output=True, check=False)
+    if verify.returncode != 0:
+        raise UsageError(f"{base} is not a commit" + (
+            "; the repo has no commit to compare with" if base == "HEAD" else ""))
+    listed = (git(root, "diff", "--name-only", "--no-renames", "--no-relative", "-z", base, "--")
+              + git(root, "ls-files", "--others", "--exclude-standard", "-z"))
+    changed = sorted({p for p in listed.split("\0")
+                      if p and not p.startswith("explore-results/")})
+    docs_check = load_docs_check()
+    touched, untouched = [], []
+    for doc in flows:
+        rel = f"docs/flows/{doc.name}"
+        entries = docs_check.parse_files(doc.read_bytes().decode("utf-8", errors="replace"))
+        because = [p for p in changed
+                   if p == rel or any(docs_check.covers(e, p) for e in entries)]
+        if not entries:
+            because.append(NO_FILES)
+        if because:
+            touched.append({"flow": rel, "because": because})
+        else:
+            untouched.append(rel)
+    run.mkdir(parents=True, exist_ok=True)
+    data = {"base": base, "changed": changed, "touched": touched, "untouched": untouched}
+    (run / "scope.json").write_bytes(
+        (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    print(f"base: {base}")
+    print(f"changed: {len(changed)} files")
+    for t in touched:
+        print(f"touched: {t['flow']} ({', '.join(t['because'])})")
+    for u in untouched:
+        print(f"untouched: {u}")
+    return 0
+
+
 def append_log(run: Path, line: str) -> None:
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     with open(run / "check.log", "a", encoding="utf-8", newline="\n") as fh:
@@ -373,6 +489,7 @@ def check(args, out: list):
     if name:
         return None
     out.extend(flow_docs_problems(run, entries))
+    out.extend(scope_problems(run, entries, files))
     if out:
         return None
     table = coverage_table(entries, files, lines)
@@ -424,9 +541,14 @@ def main(argv=None) -> int:
     form.add_argument("--file", metavar="NAME", help="check one charter file after testing")
     form.add_argument("--coverage", action="store_true", help="print the coverage table")
     form.add_argument("--gate", action="store_true", help="check the report on stdin")
+    form.add_argument("--scope", action="store_true",
+                      help="write scope.json: the flows the change touches")
+    parser.add_argument("--base", metavar="REF", help="with --scope: compare with REF, not HEAD")
     args = parser.parse_args(argv)
+    if args.base is not None and not args.scope:
+        parser.error("--base needs --scope")
     try:
-        return run_check(args)
+        return scope(args) if args.scope else run_check(args)
     except UsageError as exc:
         sys.stderr.write(f"{NAME}: {exc}\n")
         return 2

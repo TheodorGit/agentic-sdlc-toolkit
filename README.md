@@ -23,12 +23,12 @@ writes down.
 | `/agentic-sdlc:commit` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes, and says to run `/security-review` before the push |
 | `/agentic-sdlc:small-change` | skill + script | Makes a small fix without spec or plan: estimates it against size limits before editing and measures it after, splits anything bigger, runs the local checks and hands off to `commit`; never commits |
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
-| `/agentic-sdlc:explore` | skill + script | Explores a running web app in a headless browser, one charter per flow, and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |
+| `/agentic-sdlc:explore` | skill + script | Explores a running web app in a headless browser, one charter per flow the current change touches (every flow with `--all`), and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |
 | `/agentic-sdlc:e2e-suite` | skill + script | Writes Playwright e2e tests to Playwright's best practices with locators taken from the live page, or reviews a suite against the same checklist |
 | `playwright` | MCP server | `@playwright/mcp`, pinned, headless and isolated: the browser the two skills drive |
 | `templates/` | files | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/settings.json`, a path-scoped rule that pass the audit's setup checks, and `.pre-commit-config.yaml` (gitleaks and the docs check) |
 | `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
-| `explore_report_gate` | PreToolUse hook | Holds explore's report until the run's charter files pass `explore_check.py`; blocks hand-written writes to its `check.log` |
+| `explore_report_gate` | PreToolUse hook | Holds explore's report until the run's charter files pass `explore_check.py`; blocks hand-written writes to its `check.log` and `scope.json` |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
 | `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |
 

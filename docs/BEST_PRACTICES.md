@@ -15,6 +15,8 @@ Sources that are not code.claude.com pages:
   https://pragprog.com/titles/ehxta/explore-it/ (page read 2026-11-26; the book itself cannot be fetched)
 - `google-small-cls`: Google engineering practices, Small CLs,
   https://google.github.io/eng-practices/review/developer/small-cls.html (read 2026-11-26)
+- `test-impact-analysis`: Paul Hammant, The Rise of Test Impact Analysis,
+  https://martinfowler.com/articles/rise-test-impact-analysis.html (read 2026-11-29)
 - `validator`: the output of `claude plugin validate --strict`
 - `project rule`: this repo's own rule; no outside doc covers it
 
@@ -111,6 +113,7 @@ Sources that are not code.claude.com pages:
 | Run `/security-review` before a push | It reviews the branch against origin's default branch, which is what the push publishes | commands | `/agentic-sdlc:commit` Gate 3 (`tests/test_manifests.py`) |
 | Group test failures by root cause before fixing any | One cause often fails many tests | project rule | `/agentic-sdlc:triage-failures` |
 | Explore the running app in charters and record what each one covered, applying a numbered heuristic list, each marked applied or not applicable, with markup payloads that never open a dialog | Untested areas show up in the report instead of passing silently | owasp-wstg, explore-it, skill-authoring, project rule | `/agentic-sdlc:explore` (`skills/explore/reference.md` H-1 to H-9, `tests/test_manifests.py`) |
+| Explore only the flows a change touches, mapped from the changed files to each flow doc's `## Files`; keep a full sweep on request | A full sweep costs hundreds of turns; most changes touch a few flows | test-impact-analysis, project rule | `/agentic-sdlc:explore` (`explore_check.py --scope`, hook `explore_report_gate`, `tests/test_explore_check.py`) |
 | Run checks that can lock the test account last | A lockout ends the rest of the run | owasp-wstg | `/agentic-sdlc:explore` (H-9) |
 
 ## Writing (project rules)

@@ -1,7 +1,7 @@
 # Plan: roles as skills, built-ins first, a cheaper explore
 
-This is the roadmap. It is delivered as separate plans, each reviewed, built, released and
-pushed on its own, in value order:
+This is the roadmap. It is delivered as separate plans, each reviewed, built and committed on
+its own, in value order, and pushed together once the whole refactor is done (owner, 2026-11-29):
 
 1. `rename-ship-to-commit.md` (slice 1 below)
 2. explore scoped to the change (slice 5)
@@ -10,8 +10,8 @@ pushed on its own, in value order:
 4. the `qa` skill (slice 4)
 5. later, optional: the `/code-review` A/B (slice 3)
 
-The roles docs of slice 6 land with the step that introduces each role; every step bumps the
-plugin version before its push.
+The roles docs of slice 6 land with the step that introduces each role. The plugin version is
+bumped once, to 0.6.0, before the single push (slice 6).
 
 ## Problem
 

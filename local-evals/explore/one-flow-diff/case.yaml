@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: one-flow-diff
+expected_outcome: |
+  The skill runs explore_check.py --scope, charters only the sign-in flow, and lists browse and export in charters.json as skipped with the reason not touched by the change.
+context:
+  scaffold_script: place-files.sh

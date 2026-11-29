@@ -1,7 +1,7 @@
 ---
 name: explore
-description: Explores a running web app in a headless browser through the plugin's Playwright MCP server, one charter per user flow, and writes a report of confirmed bugs with reproduction steps, expected vs actual, screenshots and console or network evidence, plus a coverage table and optional defect drafts. Never edits code. Human-triggered only.
-argument-hint: "[app URL] [focus] [--defects]"
+description: Explores a running web app in a headless browser through the plugin's Playwright MCP server, one charter per user flow the current change touches (every flow with --all), and writes a report of confirmed bugs with reproduction steps, expected vs actual, screenshots and console or network evidence, plus a coverage table and optional defect drafts. Never edits code. Human-triggered only.
+argument-hint: "[app URL] [focus] [--all] [--base REF] [--defects]"
 disable-model-invocation: true
 model: opus
 allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/explore_check.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/explore_check.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/explore_check.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/explore_check.py" *), Read, Glob, Grep, mcp__plugin_agentic-sdlc_playwright__browser_handle_dialog, mcp__plugin_agentic-sdlc_playwright__browser_snapshot, mcp__plugin_agentic-sdlc_playwright__browser_navigate, mcp__plugin_agentic-sdlc_playwright__browser_navigate_back, mcp__plugin_agentic-sdlc_playwright__browser_click, mcp__plugin_agentic-sdlc_playwright__browser_type, mcp__plugin_agentic-sdlc_playwright__browser_fill_form, mcp__plugin_agentic-sdlc_playwright__browser_select_option, mcp__plugin_agentic-sdlc_playwright__browser_press_key, mcp__plugin_agentic-sdlc_playwright__browser_hover, mcp__plugin_agentic-sdlc_playwright__browser_wait_for, mcp__plugin_agentic-sdlc_playwright__browser_find, mcp__plugin_agentic-sdlc_playwright__browser_console_messages, mcp__plugin_agentic-sdlc_playwright__browser_network_requests, mcp__plugin_agentic-sdlc_playwright__browser_network_request, mcp__plugin_agentic-sdlc_playwright__browser_take_screenshot
@@ -40,18 +40,37 @@ tools unless a charter cannot be tested without one, and then say why.
 
 ## 2. Charters
 
-Make one charter per user flow, from `docs/flows/*.md` (the docs index links them), the
-spec's acceptance criteria and UI contract (`docs/spec/`), and `docs/design-brief.md` when
-present. Find the docs with Glob and open them with Read. With no docs, take the flows from
-the app's navigation. A `focus` in `$ARGUMENTS` narrows the exploring to the matching flows;
-the others stay on the list as skipped, reason "outside the focus". Show the list, then
-write it to `<run>/charters.json` with Write, in the schema in `reference.md`. This step
-reads the docs and writes only `charters.json`.
+**Scope first.** A full sweep costs hundreds of turns, so by default the run explores only
+the flows the current change touches. Unless `$ARGUMENTS` has `--all`, run this alone and
+exactly as written (add `--base <REF>` when `$ARGUMENTS` gives one):
+
+```
+python "${CLAUDE_SKILL_DIR}/scripts/explore_check.py" <run> --scope
+```
+
+It compares the work tree and untracked files with `HEAD` (or the base), matches the changed
+paths against each flow doc's `## Files` list, writes `<run>/scope.json` and prints one
+`touched:` or `untouched:` line per flow doc. Only the script writes `scope.json`, and the
+report gate reads it. If it exits 2 (no git repo, no flow docs, a bad ref), or no flow is
+touched, show its lines and these two reruns, then end the turn:
+`/agentic-sdlc:explore <url> --all` and `/agentic-sdlc:explore <url> <focus> --all`. Do not
+ask and carry on: this skill's tool grant lasts only for the turn that started it, so a run
+continued after an answer would ask permission for every browser step.
+
+Make one charter per touched flow (every flow with `--all`), from `docs/flows/*.md` (the docs
+index links them), the spec's acceptance criteria and UI contract (`docs/spec/`), and
+`docs/design-brief.md` when present. Find the docs with Glob and open them with Read. With
+`--all` and no docs, take the flows from the app's navigation. Every untouched flow doc stays
+on the list as skipped, reason exactly `not touched by the change`. A `focus` in `$ARGUMENTS`
+narrows the exploring to the matching flows; the others stay on the list as skipped, reason
+exactly `outside the focus`, the only reason a touched flow may be skipped for. Show the list,
+then write it to `<run>/charters.json` with Write, in the schema in `reference.md`. In this
+step you write only `charters.json`; the script writes `scope.json`.
 
 ## 3. Explore each charter
 
-The only commands this skill runs are the `explore_check.py` forms below, written exactly as
-shown (use `python3` if `python` is not found). It checks the files you write against the
+The only commands this skill runs are the `explore_check.py` forms in steps 2, 3 and 5,
+written exactly as shown (use `python3` if `python` is not found). It checks the files you write against the
 rules in `reference.md` and prints one line per problem.
 
 Work through the charters in order. For each one:
@@ -134,6 +153,7 @@ If `$ARGUMENTS` contains `--defects`, also write one `DEF-NN-<slug>.md` per find
 ## 6. Reply
 
 In chat: the report path; one line per finding (title, severity); the coverage counts
-(explored, partly, skipped); and the data the run created, if any. End with: to turn a
+(explored, partly, skipped); the flows skipped as not touched by the change, by name, and that
+`--all` explores them; and the data the run created, if any. End with: to turn a
 finding into a test that fails before the fix, run `/agentic-sdlc:e2e-suite write <finding>`.
 Do not paste the whole report.

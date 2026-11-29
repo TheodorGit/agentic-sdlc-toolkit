@@ -540,3 +540,186 @@ def test_reference_examples_pass_design(run):
     run.write("charters.json", listing).write(f"charters/{name}", example)
     assert problems(run, "--design", name) == []
     assert example["status"] == "explored" and set(IDS) <= set(example["heuristics"])
+
+
+FLOW_DOCS = {
+    "sign-in": ["app/auth.py"],
+    "browse": ["app/catalogue.py", "static/*.js"],
+    "export": ["export/"],
+}
+
+
+def flow_doc(files):
+    bullets = "".join(f"- `{f}`\n" for f in files)
+    return f"# Flow\n\n## Steps\n\n1. go\n\n## Files\n{bullets}\n## API calls\n\n- none\n"
+
+
+@pytest.fixture
+def app(repo):
+    for name, files in FLOW_DOCS.items():
+        repo.write(f"docs/flows/{name}.md", flow_doc(files))
+    for path in ("app/auth.py", "app/catalogue.py", "static/list.js", "export/csv.py"):
+        repo.write(path, "x = 1\n")
+    return repo.stage().commit("Baseline")
+
+
+def scope(root, *args):
+    return check(root / "explore-results" / "20261129-1", "--scope", *args)
+
+
+def touched_lines(out):
+    return [line for line in out.splitlines() if line.startswith("touched:")]
+
+
+def scope_json(root):
+    path = root / "explore-results" / "20261129-1" / "scope.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_scope_one_changed_file_touches_its_flow(app):
+    app.write("app/auth.py", "x = 2\n")
+    assert scope(app.root) == (0, "base: HEAD\nchanged: 1 files\n"
+                               "touched: docs/flows/sign-in.md (app/auth.py)\n"
+                               "untouched: docs/flows/browse.md\n"
+                               "untouched: docs/flows/export.md\n", "")
+    assert scope_json(app.root) == {
+        "base": "HEAD", "changed": ["app/auth.py"],
+        "touched": [{"flow": "docs/flows/sign-in.md", "because": ["app/auth.py"]}],
+        "untouched": ["docs/flows/browse.md", "docs/flows/export.md"]}
+
+
+def test_scope_glob_folder_and_untracked_entries(app):
+    app.write("static/list.js", "y = 1\n").write("export/xlsx.py", "new\n")
+    code, _, err = scope(app.root)
+    assert (code, err) == (0, "")
+    data = scope_json(app.root)
+    assert data["changed"] == ["export/xlsx.py", "static/list.js"]
+    assert data["touched"] == [
+        {"flow": "docs/flows/browse.md", "because": ["static/list.js"]},
+        {"flow": "docs/flows/export.md", "because": ["export/xlsx.py"]}]
+    assert data["untouched"] == ["docs/flows/sign-in.md"]
+
+
+def test_scope_ignores_earlier_run_folders(app):
+    app.write("explore-results/20261128-1/explore.md", "old report\n")
+    code, out, _ = scope(app.root)
+    assert code == 0 and "changed: 0 files" in out and not touched_lines(out)
+
+
+def test_scope_a_changed_flow_doc_touches_its_flow(app):
+    app.write("docs/flows/export.md", flow_doc(["export/"]) + "\nMore.\n")
+    assert scope(app.root)[0] == 0
+    assert scope_json(app.root)["touched"] == [
+        {"flow": "docs/flows/export.md", "because": ["docs/flows/export.md"]}]
+
+
+def test_scope_a_renamed_file_matches_by_its_old_path(app):
+    app.git("mv", "app/auth.py", "app/login.py")
+    assert scope(app.root)[0] == 0
+    assert scope_json(app.root)["touched"] == [
+        {"flow": "docs/flows/sign-in.md", "because": ["app/auth.py"]}]
+
+
+def test_scope_a_flow_doc_with_no_files_entries_is_touched(app):
+    app.write("docs/flows/about.md", "# About\n\nNo files section.\n").stage().commit("About")
+    assert scope(app.root)[0] == 0
+    assert scope_json(app.root)["touched"] == [
+        {"flow": "docs/flows/about.md", "because": ["no ## Files entries"]}]
+
+
+def test_scope_base_counts_commits_after_it(app):
+    base = app.git("rev-parse", "HEAD").stdout.strip()
+    app.write("app/catalogue.py", "x = 3\n").stage().commit("Change")
+    assert not touched_lines(scope(app.root)[1])
+    code, out, _ = scope(app.root, "--base", base)
+    assert code == 0 and f"base: {base}\n" in out
+    assert "touched: docs/flows/browse.md (app/catalogue.py)" in out
+
+
+@pytest.mark.parametrize("args, words", [
+    (["--base", "nope"], "nope is not a commit"),
+    (["--base=-p"], "a ref cannot start with '-'"),
+])
+def test_scope_bad_base_exits_2(app, args, words):
+    code, out, err = scope(app.root, *args)
+    assert (code, out) == (2, "") and words in err
+    assert not (app.root / "explore-results").exists()
+
+
+def test_scope_needs_a_commit(repo):
+    repo.write("docs/flows/a.md", flow_doc(["a.py"]))
+    code, _, err = scope(repo.root)
+    assert code == 2 and "no commit to compare with" in err
+
+
+def test_scope_needs_flow_docs(repo):
+    repo.write("a.py", "x\n").stage().commit()
+    code, _, err = scope(repo.root)
+    assert code == 2 and "no docs/flows/*.md" in err
+
+
+def test_scope_needs_a_git_repo_root(tmp_path, repo):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    code, _, err = scope(plain)
+    assert code == 2 and "not the root of a git work tree" in err
+
+
+def test_base_needs_scope(run):
+    code, out, err = check(run.path, "--base", "HEAD")
+    assert (code, out) == (2, "") and "--base needs --scope" in err
+
+
+def scoped_run(run, touched, untouched):
+    run.done().write("scope.json", {
+        "base": "HEAD", "changed": ["x"],
+        "touched": [{"flow": f, "because": ["x"]} for f in touched], "untouched": untouched})
+    return run
+
+
+def skip_export(run, reason):
+    data = copy.deepcopy(LIST)
+    data["charters"][2]["reason"] = reason
+    return run.list(data)
+
+
+def test_scope_rule_untouched_flow_skipped_as_untouched_passes(run):
+    scoped_run(run, ["docs/flows/sign-in.md"], ["docs/flows/export.md"])
+    assert problems(skip_export(run, "not touched by the change")) == []
+
+
+def test_scope_rule_untouched_reason_needs_scope_json(run):
+    run.done()
+    assert problems(skip_export(run, "not touched by the change")) == [
+        'charters.json: charters[2]: "not touched by the change" needs scope.json; '
+        "run --scope first"]
+
+
+@pytest.mark.parametrize("reason", ["not touched by the change", "Not touched by the change.",
+                                    "no time"])
+def test_scope_rule_touched_flow_skipped_without_the_focus_reason_fails(run, reason):
+    scoped_run(run, ["docs/flows/export.md"], [])
+    assert problems(skip_export(run, reason)) == [
+        "charters.json: charters[2]: docs/flows/export.md is touched by the change "
+        '(scope.json); explore it, or skip it only as "outside the focus"']
+
+
+def test_scope_rule_touched_flow_outside_the_focus_passes(run):
+    scoped_run(run, ["docs/flows/export.md"], [])
+    assert problems(run) == []
+
+
+def test_scope_rule_skipped_charter_file_of_a_touched_flow_fails(run):
+    scoped_run(run, ["docs/flows/browse.md"], []).write(
+        B, {"status": "skipped", "reason": "not touched by the change"})
+    assert problems(run) == [
+        "charters.json: charters[1]: docs/flows/browse.md is touched by the change "
+        '(scope.json); explore it, or skip it only as "outside the focus"']
+
+
+@pytest.mark.parametrize("content", ["{broken", {"touched": "x", "untouched": []},
+                                     {"touched": [{"flow": ""}], "untouched": []}])
+def test_scope_rule_malformed_scope_json(run, content):
+    run.done().write("scope.json", content)
+    [only] = problems(run)
+    assert only.startswith("scope.json: ")

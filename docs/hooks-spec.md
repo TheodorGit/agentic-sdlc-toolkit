@@ -206,12 +206,13 @@ directory that has no `.venv`.
 ## `explore_report_gate.py` (PreToolUse, matcher `Write`, no `if`)
 
 Blocks the explore skill's `explore.md` until `explore_check.py --gate` passes on the run's
-charter files, and blocks any Write to the run's `check.log`, which only that script writes.
+charter files, and blocks any Write to the run's `check.log` or `scope.json`, which only that
+script writes.
 
 **Input fields used:** `tool_name`, `tool_input.file_path`, `tool_input.content`.
 
 **Path match:** on a copy of `file_path` with `\` turned into `/`, `posixpath.normpath` applied
-and casefolded: `(^|/)explore-results/[^/]+/(explore\.md|check\.log)$`. The run folder passed
+and casefolded: `(^|/)explore-results/[^/]+/(explore\.md|check\.log|scope\.json)$`. The run folder passed
 on is the original `file_path` up to its last `/` or `\`.
 
 **Check:** `<sys.executable> <plugin root>/skills/explore/scripts/explore_check.py <run folder>
@@ -223,8 +224,9 @@ error, 3 a bug in the script.
 |---|---|---|---|
 | 1 | stdin not JSON, or not an object | 0 | `explore_report_gate.py: <why>` |
 | 2 | `tool_name` is not `Write`, or `tool_input.file_path` is missing or not a string | 0 | nothing |
-| 3 | path matches neither name | 0 | nothing |
+| 3 | path matches none of the names | 0 | nothing |
 | 4 | path ends in `explore-results/<run>/check.log` | 2 | check.log is written only by explore_check.py |
+| 4b | path ends in `explore-results/<run>/scope.json` | 2 | scope.json is written only by explore_check.py --scope |
 | 5 | path ends in `explore-results/<run>/explore.md`, and the check script is missing | 0 | `explore_report_gate.py:` note |
 | 6 | as 5; the script cannot start, or runs past `TIMEOUT` | 0 | note |
 | 7 | as 6; script exit 0 | 0 | nothing |

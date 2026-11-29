@@ -1,4 +1,4 @@
-"""PreToolUse hook: holds explore.md until explore_check.py --gate passes; guards check.log."""
+"""PreToolUse hook: holds explore.md until explore_check.py --gate passes; guards its files."""
 
 import json
 import posixpath
@@ -10,7 +10,11 @@ from pathlib import Path
 NAME = "explore_report_gate.py"
 TIMEOUT = 20
 MAX_LINES = 40
-TARGET = re.compile(r"(^|/)explore-results/[^/]+/(explore\.md|check\.log)$")
+TARGET = re.compile(r"(^|/)explore-results/[^/]+/(explore\.md|check\.log|scope\.json)$")
+SCRIPT_ONLY = {
+    "check.log": "check.log is written only by explore_check.py; run the script instead",
+    "scope.json": "scope.json is written only by explore_check.py --scope; run the script instead",
+}
 CHECK = (Path(__file__).resolve().parent.parent / "skills" / "explore" / "scripts"
          / "explore_check.py")
 BLOCKED = ("explore.md is blocked until explore_check.py --gate passes: "
@@ -30,8 +34,8 @@ def decide(event: dict) -> tuple[int, str]:
     match = TARGET.search(posixpath.normpath(path.replace("\\", "/")).casefold())
     if not match:
         return 0, ""
-    if match.group(2) == "check.log":
-        return 2, "check.log is written only by explore_check.py; run the script instead"
+    if match.group(2) in SCRIPT_ONLY:
+        return 2, SCRIPT_ONLY[match.group(2)]
     if not CHECK.is_file():
         return 0, note(f"{CHECK} not found, report not checked")
     # Cut by hand: os.path on Linux does not split on a backslash.

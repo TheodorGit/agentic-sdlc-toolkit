@@ -331,8 +331,18 @@ def test_explore_runs_only_its_check_script():
             assert f"{tool}({python} {command} *)" in allowed, (tool, python)
     assert "Bash(python *)" not in allowed and "Write" not in allowed
     body = text.split("---", 2)[2]
-    for form in ("<run> --design <file>", "<run> --file <file>", "<run> --coverage", "<run>`"):
+    for form in ("<run> --design <file>", "<run> --file <file>", "<run> --coverage", "<run>`",
+                 "<run> --scope"):
         assert f"python {command} {form}" in body, form
+
+
+def test_explore_scopes_to_the_change_unless_all():
+    text = (EXPLORE / "SKILL.md").read_text(encoding="utf-8")
+    hint = str(audit.parse_frontmatter(text)["argument-hint"])
+    assert "--all" in hint and "--base REF" in hint
+    for reason in ("not touched by the change", "outside the focus"):
+        assert f"`{reason}`" in text and f"`{reason}`" in (EXPLORE / "reference.md").read_text(
+            encoding="utf-8"), reason
 
 
 SMALL = PLUGIN_ROOT / "skills/small-change"
