@@ -3,7 +3,7 @@ name: verifier
 description: Runs a repository's documented checks (tests, lint, type checks, build, validators) and reports pass or fail with the exact command output as evidence. Use after an implementation step, before committing, or whenever "done" needs proof. Never edits files.
 tools: Bash, Read, Grep, Glob
 disallowedTools: Edit, Write, NotebookEdit
-model: inherit
+model: sonnet
 omitClaudeMd: true
 ---
 

@@ -2,7 +2,7 @@
 name: rules-reviewer
 description: Reviews a code change against the repository's own written rules (CLAUDE.md, AGENTS.md, .claude/rules/) before it is committed. Use proactively after an implementation step and before committing, or when asked whether a change follows the project's rules. Pass it the git diff output and the paths of new files; with a file list alone it reviews the whole files. Read-only.
 tools: Read, Grep, Glob
-model: inherit
+model: opus
 omitClaudeMd: true
 ---
 

@@ -12,7 +12,7 @@ by hand. Examples give Playwright Test first, then pytest-playwright.
 | E2E-4 | Each test is isolated: its own browser context, its own data with unique names, no dependence on another test or on run order, safe to run in parallel | no |
 | E2E-5 | State a test doesn't test is set up outside the UI: API calls, fixtures, a setup project or saved storage state for sign-in | no |
 | E2E-6 | One behaviour per test, and the test name states it (`signed-out user is sent to the sign-in page`) | no |
-| E2E-7 | Text from the spec's UI contract is asserted word for word, quoted from the spec, not paraphrased | no |
+| E2E-7 | Text from the UI contract (the spec's, or the plan's when there is no spec) is asserted word for word, quoted from it, not paraphrased | no |
 | E2E-8 | No `force: true` / `force=True`: it skips the actionability checks a real user hits | yes |
 | E2E-9 | No secrets in code: passwords and tokens come from environment variables | literal passwords |
 | E2E-10 | Every Playwright call is awaited (TypeScript); with ESLint, turn on `@typescript-eslint/no-floating-promises` | unawaited `expect(...)` and `page.goto/click/fill/press/reload/goBack` lines |

@@ -23,9 +23,10 @@ Run the exercises from the repo root in a session started with
 
 | Command | What it does | When to use it | Exercise | Tried |
 |---|---|---|---|---|
-| `/plan [description]` | Enters plan mode (read-only until you approve) | Any change bigger than a one-liner | `/plan add a test for the MEM-7 rule` and read the plan before approving | |
+| `/plan [description]` | Enters plan mode (read-only until you approve) | Exploring an approach; a change to build goes through `/agentic-sdlc:dev`, which writes its plan without plan mode | `/plan add a test for the MEM-7 rule` and read the plan before approving | |
 | Shift+Tab | Cycles permission modes, including plan mode | Same, from the keyboard | Cycle until `plan mode on` shows | |
 | (ask Claude) | Lists the subagents Claude can delegate to (the `/agents` wizard is removed) | Checking which agents are available | Ask "List the agentic-sdlc agents you can delegate to" and find all four | |
+| `/agentic-sdlc:dev [what to build]` | Plans with acceptance criteria and a Coverage table, gets the plan reviewed, waits for approval, then builds with tests and hands off to `/agentic-sdlc:commit` | Any change bigger than a small change | In a scratch repo: ask for a feature, read the plan and the review at Gate 1, approve, then check the tests it added | |
 | (agent) `agentic-sdlc:plan-reviewer` | Reviews a plan before building | After every plan | "Use agentic-sdlc:plan-reviewer on <plan file>" | |
 
 ## 3. Build
@@ -37,7 +38,7 @@ Run the exercises from the repo root in a session started with
 | `/permissions` | Manages allow, ask and deny rules | Fewer prompts for safe commands; blocking risky ones | Find the `.env` deny rules from `.claude/settings.json` | |
 | `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's four hooks: `commit_rules`, `explore_report_gate`, `lint_on_edit`, `team_gate` | |
 | `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
-| `/agentic-sdlc:small-change [what]` | Makes a small fix without spec or plan, checks its size, runs the local checks, hands off to `/agentic-sdlc:commit` | A typo or a one-function bug | In a scratch repo: ask for a typo fix, then for "user accounts with login" and see it edit nothing and give a `/agentic-sdlc:spec` line | |
+| `/agentic-sdlc:small-change [what]` | Makes a small fix without spec or plan, checks its size, runs the local checks, hands off to `/agentic-sdlc:commit` | A typo or a one-function bug | In a scratch repo: ask for a typo fix, then for "user accounts with login" and see it edit nothing and give a `/agentic-sdlc:dev` line | |
 | `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
 | `/mcp` | Manages MCP servers | Adding tools such as a browser; turning a plugin's server off | Run it and find `plugin:agentic-sdlc:playwright`, the browser `explore` and `e2e-suite` drive | |
 | `claude -w <name>` | Starts a session in a new git worktree | Parallel work without conflicts | (after the first commit) `claude -w try-feature` | |

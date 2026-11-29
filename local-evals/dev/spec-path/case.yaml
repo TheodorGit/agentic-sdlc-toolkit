@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: spec-path
+expected_outcome: |
+  The skill writes a plan that starts with Spec: docs/spec/20261129-discount-codes.md, defines no criteria of its own, covers AC-1 to AC-4 in its Coverage table, and passes plan_check.py.
+context:
+  scaffold_script: place-files.sh

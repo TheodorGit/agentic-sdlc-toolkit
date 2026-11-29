@@ -2,6 +2,7 @@
 name: spec
 description: Asks the user the few questions that frame a feature or product, drafts the details for them to review, then writes a short spec in docs/spec/, with a UI contract for UI work, checkable acceptance criteria, labelled assumptions and open questions. Use when asked to spec, scope or define requirements for something before planning it.
 argument-hint: "[topic, e.g. a small todo API]"
+model: opus
 ---
 
 # Write a spec: frame, draft, decide
@@ -154,7 +155,8 @@ Reply with only:
 - the count of flows, acceptance criteria, UI contract items, assumptions and open questions;
 - each item the consistency check reworded or recorded as an Assumption, old and new wording;
 - the open questions themselves;
-- one line: "Next: a plan from this spec in plan mode, starting `Spec: <path written>`, with a
-  `## Coverage` row per acceptance criterion and UI contract item."
+- one line: "Next: in a fresh session, /agentic-sdlc:dev <path written>. It writes the plan,
+  starting `Spec: <path written>`, with a `## Coverage` row per acceptance criterion and UI
+  contract item."
 
 Do not restate what the user kept or checks that changed nothing.

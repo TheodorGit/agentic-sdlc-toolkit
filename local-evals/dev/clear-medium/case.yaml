@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: clear-medium
+expected_outcome: |
+  The skill writes a plan to docs/plans/ that passes plan_check.py, delegates to agentic-sdlc:plan-reviewer, and ends at Gate 1 with no code edited.
+context:
+  scaffold_script: place-files.sh

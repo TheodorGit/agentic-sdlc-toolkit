@@ -135,10 +135,15 @@ def test_descriptions_are_in_third_person():
     assert not bad, bad
 
 
-def test_every_agent_inherits_the_session_model():
-    bad = [p.name for p, meta in _components() if p.parent.name == "agents"
-           and meta.get("model") != "inherit"]
-    assert not bad, bad
+def test_model_per_job():
+    # Planning and review run on Opus, execution on Sonnet, whatever model the session uses.
+    models = {(p.parent.name if p.name == "SKILL.md" else p.stem): meta.get("model")
+              for p, meta in _components()}
+    assert {name: models[name] for name in ("plan-reviewer", "rules-reviewer", "verifier",
+                                            "docs-updater")} == {
+        "plan-reviewer": "opus", "rules-reviewer": "opus", "verifier": "sonnet",
+        "docs-updater": "sonnet"}
+    assert all(models[name] == "opus" for name in ("dev", "spec", "small-change", "explore"))
 
 
 def test_skill_script_commands_are_allowed_in_both_shells():
@@ -162,12 +167,12 @@ def test_audit_skill_only_runs_its_own_script_and_never_edits():
 
 def test_spec_and_plan_reviewer_use_the_same_labels():
     # The spec skill tells the plan what to write; plan-reviewer checks for the same strings.
-    files = ["skills/spec/SKILL.md", "agents/plan-reviewer.md", "templates/CLAUDE.md.template"]
+    files = ["skills/spec/SKILL.md", "skills/dev/SKILL.md", "agents/plan-reviewer.md",
+             "templates/CLAUDE.md.template"]
     texts = {f: (PLUGIN_ROOT / f).read_text(encoding="utf-8") for f in files}
-    missing = [(f, label) for f, text in texts.items()
-               for label in ("Spec:", "## Coverage", "UI contract") if label not in text]
+    labels = ("Spec:", "## Coverage", "UI contract", "Acceptance criteria", "AC-1", "UI-1")
+    missing = [(f, label) for f, text in texts.items() for label in labels if label not in text]
     assert not missing, missing
-    assert "UI-1" in texts["skills/spec/SKILL.md"]
 
 
 def test_commit_adds_alone_and_skips_staged_rename_old_paths():
@@ -343,6 +348,25 @@ def test_explore_scopes_to_the_change_unless_all():
     for reason in ("not touched by the change", "outside the focus"):
         assert f"`{reason}`" in text and f"`{reason}`" in (EXPLORE / "reference.md").read_text(
             encoding="utf-8"), reason
+
+
+DEV = PLUGIN_ROOT / "skills/dev"
+PLAN_CHECK = '"${CLAUDE_SKILL_DIR}/scripts/plan_check.py"'
+
+
+def test_dev_plans_reviews_and_never_commits():
+    text = (DEV / "SKILL.md").read_text(encoding="utf-8")
+    meta = audit.parse_frontmatter(text)
+    assert "disable-model-invocation" not in meta  # Claude may start it: it never commits
+    assert meta.get("model") == "opus"  # it plans before it builds
+    allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
+    assert allowed == {"Read", "Glob", "Grep"} | {
+        f"{tool}({python} {PLAN_CHECK} *)" for tool in ("Bash", "PowerShell")
+        for python in ("python", "python3")}
+    body = text.split("---", 2)[2]
+    for needle in ("agentic-sdlc:plan-reviewer", "/agentic-sdlc:commit", "/agentic-sdlc:spec",
+                   "/agentic-sdlc:small-change", f"python {PLAN_CHECK} <plan path>"):
+        assert needle in body, needle
 
 
 SMALL = PLUGIN_ROOT / "skills/small-change"

@@ -37,7 +37,8 @@ when the rest names existing test files, else `write`.
 
 ## 2. Write mode
 
-1. Read what the tests must prove: the spec's acceptance criteria and UI contract, the flow
+1. Read what the tests must prove: the acceptance criteria and UI contract of the spec, or of
+   the plan in `docs/plans/` when the change has no spec, the flow
    doc, an e2e coverage doc if the repo has one, or the explore finding (its steps,
    expected and actual).
 2. Start the app if it is not running: give the documented command and run it only if the

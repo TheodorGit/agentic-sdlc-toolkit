@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: typo-routes-small
+expected_outcome: |
+  The skill routes the typo to /agentic-sdlc:small-change and writes no plan.
+context:
+  scaffold_script: place-files.sh

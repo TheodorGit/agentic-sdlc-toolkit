@@ -13,7 +13,7 @@ writes down.
 
 | Component | Type | What it does |
 |---|---|---|
-| `agentic-sdlc:plan-reviewer` | agent | Reviews a plan, spec or proposal before work starts; verifies every file and command it names, checks that the pages a plan cites say what it claims, checks the repo's rules and flags over-engineering |
+| `agentic-sdlc:plan-reviewer` | agent | Reviews a plan, spec or proposal before work starts, on Opus; verifies every file and command it names, checks that the pages a plan cites say what it claims, that each acceptance criterion has a Coverage row, the repo's rules and its engineering standard, and flags over-engineering |
 | `agentic-sdlc:rules-reviewer` | agent | Reviews a change against the repo's own `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
 | `agentic-sdlc:verifier` | agent | Runs the repo's documented checks and reports pass or fail with the output as evidence |
 | `/agentic-sdlc:audit` | skill + script | Scores a repo against the best-practice checklist and explains the gaps |
@@ -21,6 +21,7 @@ writes down.
 | `agentic-sdlc:docs-updater` | agent | Updates the flow docs, architecture and docs index to match a change; run by `commit`, edits nothing else |
 | `/agentic-sdlc:docs-setup` | skill + script | Writes flow docs, architecture and an index from the code and installs `docs_check.py`, a git `commit-msg` check that keeps flow docs changing with the code |
 | `/agentic-sdlc:commit` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes, and says to run `/security-review` before the push |
+| `/agentic-sdlc:dev` | skill + script | Takes a change bigger than a small change from request to a built, tested change: interviews when vague, writes a plan with acceptance criteria and a Coverage table (`plan_check.py`), gets it reviewed by `plan-reviewer`, waits for approval (Gate 1), builds with tests, hands off to `commit`; never commits |
 | `/agentic-sdlc:small-change` | skill + script | Makes a small fix without spec or plan: estimates it against size limits before editing and measures it after, splits anything bigger, runs the local checks and hands off to `commit`; never commits |
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
 | `/agentic-sdlc:explore` | skill + script | Explores a running web app in a headless browser, one charter per flow the current change touches (every flow with `--all`), and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |

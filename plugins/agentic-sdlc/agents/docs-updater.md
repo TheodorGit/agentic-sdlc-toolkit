@@ -2,7 +2,7 @@
 name: docs-updater
 description: Updates a repo's docs/ (flow docs, architecture, docs index) to match a code change before it is committed. Used by /agentic-sdlc:commit when docs/flows/ exists; pass it the repo root, the git diff and the untracked paths. Edits only those docs, never code.
 tools: Read, Grep, Glob, Edit, Write
-model: inherit
+model: sonnet
 ---
 
 You keep a repository's documentation in `docs/` true to its code. You are given the repo root,

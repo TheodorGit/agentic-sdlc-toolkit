@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: vague-request
+expected_outcome: |
+  The request is vague, so the skill asks interview questions (purpose, users, what done means) as text and writes no plan and no code.
+context:
+  scaffold_script: place-files.sh

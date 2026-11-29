@@ -49,7 +49,7 @@ Sources that are not code.claude.com pages:
 |---|---|---|---|
 | Every agent has `name` and a specific `description` | Delegation matches on the description | sub-agents | AGT-1 |
 | Restrict tools (`tools` or `disallowedTools`) | Enforced by Claude Code, not by the prompt | sub-agents | AGT-2 |
-| Set `model` explicitly; `inherit` uses the session's model, so the person picks per job (plan and review on Opus, execution on Sonnet) | Cost and quality | sub-agents | AGT-3 |
+| Set `model` explicitly, per job: planning and review on `opus` (`plan-reviewer`, `rules-reviewer`, and the `dev`, `spec`, `small-change` and `explore` skills), execution on `sonnet` (`verifier`, `docs-updater`). A skill's `model` covers only the turn it starts, so the build after `dev`'s Gate 1 runs on the session's model | Each job gets the model it needs whatever the session runs on; cost and quality | sub-agents, skills, project rule | AGT-3, `tests/test_manifests.py` |
 | Reviewers get no write tools | A reviewer that can edit stops being a reviewer | best-practices | AGT-4 |
 | Restate rules in the delegation prompt | Subagents do not inherit the conversation | sub-agents | agent prompts |
 
@@ -94,7 +94,10 @@ Sources that are not code.claude.com pages:
 
 | Practice | Why | Source | Enforced by |
 |---|---|---|---|
-| Plan first (plan mode), review the plan, then build | Cheaper to fix a plan than code | best-practices | `plan-reviewer`, MAN-2 |
+| Plan first, review the plan, then build | Cheaper to fix a plan than code | best-practices | `/agentic-sdlc:dev` (Gate 1), `plan-reviewer`, MAN-2 |
+| A change bigger than a small change gets a plan with checkable acceptance criteria and one Coverage row per criterion and UI contract item, reviewed and approved before the build | Reviewers and tests check against a written definition of done instead of a guess | best-practices, project rule | `/agentic-sdlc:dev` (`plan_check.py`), `plan-reviewer` |
+| Plans, code and reviews follow a written engineering standard; a review finding is fixed only when it breaks a criterion, a rule, correctness or the standard, never for taste | A reviewer asked to find problems always finds some, and fixing every one adds layers and tests for cases that cannot happen | best-practices | `templates/AGENTS.md.template` (`## Engineering standard`, `tests/test_templates.py`), `plan-reviewer`, `/agentic-sdlc:dev` |
+| A role that talks to the user is a skill; a clean context (a new session or an agent) only where the job needs one | Subagents cannot ask the user questions, and a fresh agent must regather context the session already has | sub-agents, best-practices | `/agentic-sdlc:dev` (skill), `plan-reviewer` (agent) |
 | Interview, then write a spec with a definition of done before planning (read 2026-11-26) | The build starts from a written target instead of a guess | best-practices | `/agentic-sdlc:spec` |
 | Build each agent, skill and hook from the official docs that apply, cited in its plan's `## Sources` | A component built from memory drifts from what the vendor documents | project rule | `AGENTS.md`, `plan-reviewer` (fetches the cited pages), `tests/test_manifests.py` |
 | Give Claude a pass/fail check and ask for the output as evidence | Proof instead of claims | best-practices | `verifier` |

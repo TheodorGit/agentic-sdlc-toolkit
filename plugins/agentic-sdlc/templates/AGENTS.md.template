@@ -21,6 +21,15 @@ noting it elsewhere.
 - Small change limit: 3 code files, 100 lines (/agentic-sdlc:small-change splits anything bigger).
 - <Project rules: architecture boundaries, what not to touch, how to add a dependency.>
 
+## Engineering standard
+Plans, code and reviews are held to this.
+- The simplest design that meets the acceptance criteria.
+- No helper, layer, config or option with one use or no current requirement.
+- No error handling for cases that cannot happen.
+- Tests come with the code, for new and changed behaviour only.
+- A review finding is fixed when it breaks a criterion, a rule, correctness or this standard,
+  not for taste.
+
 ## Docs
 - Reference docs say what the project does now and change with the code: `README.md`,
   `docs/architecture.md`, `docs/flows/` and the docs index.

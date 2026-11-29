@@ -1,11 +1,13 @@
 @AGENTS.md
 
 ## Claude Code specifics
-- A change that has a plan sends it to the `agentic-sdlc:plan-reviewer` agent before the build
-  starts.
-- A plan built from a spec starts with `Spec: docs/spec/<file>.md` and has a `## Coverage`
-  table: one row per acceptance criterion and UI contract item, naming the change and the test.
-- Plan mode saves plans in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is
+- A change bigger than a small change goes through `/agentic-sdlc:dev`: a plan in `docs/plans/`
+  with `## Acceptance criteria` (`AC-1`, ...), a `## UI contract` (`UI-1`, ...) for UI work and a
+  `## Coverage` table with one row per item, reviewed by `agentic-sdlc:plan-reviewer` and
+  approved before the build. A big feature (a new user flow, or more than one plan) gets
+  `/agentic-sdlc:spec` first; each plan built from it starts with `Spec: docs/spec/<file>.md`
+  and covers the spec's items.
+- Plans live in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is
   committed with the change it describes and uses repo-relative paths, never a home folder path.
 - When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:commit`. Only a
   person can start it; it runs the checks and the rules review, commits after the user approves,

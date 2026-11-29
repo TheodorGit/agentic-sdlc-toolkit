@@ -36,6 +36,13 @@ def test_templates_are_ascii():
     assert not bad, bad
 
 
+def test_agents_template_has_the_engineering_standard():
+    # plan-reviewer and the dev skill judge plans against this section by its heading.
+    text = (TEMPLATES / "AGENTS.md.template").read_text(encoding="utf-8")
+    standard = text.split("\n## Engineering standard\n", 1)[1].split("\n## ", 1)[0]
+    assert "simplest design" in standard and "not for taste" in standard
+
+
 def test_set_up_repo_passes_memory_and_settings_checks(repo):
     for template, real in REAL_NAMES.items():
         target = repo.root / real

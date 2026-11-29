@@ -67,7 +67,7 @@ verdict that first appears in the final report does not count. One line:
 - **Unsure:** a count within 20% of a limit, a count you cannot estimate without much more
   reading, an always-too-big item that might apply, or a request that leaves a choice about
   behaviour open. A wrong guess costs a revert, so ask the user, with the choices "Do it as a
-  small change", "Split it" and "Full cycle (spec, then plan)". A request that leaves one
+  small change", "Split it" and "Full cycle (/agentic-sdlc:dev)". A request that leaves one
   behaviour choice open gets that question; one that leaves more than one is not small.
 - **Too big:** `Too big for a small change: <reason>.` Then offer up to 4 slices, but only
   slices that are small changes themselves: each shippable on its own, within the limits, and
@@ -75,7 +75,7 @@ verdict that first appears in the final report does not count. One line:
   a schema, auth or a new interface decided first is not one the user can take now, so leave
   it out rather than list it with a warning. When no slice qualifies, offer none and say in
   one sentence why, then give only the `Later:` line. End with
-  `Later: <the bigger change> - start it with /agentic-sdlc:spec <topic>`. Ask which slice to
+  `Later: <the bigger change> - start it with /agentic-sdlc:dev <topic>`. Ask which slice to
   do now only when you offered at least one. Write nothing to disk on this path.
 
 ## 4. Make the change
