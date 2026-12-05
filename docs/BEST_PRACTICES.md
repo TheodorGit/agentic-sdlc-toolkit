@@ -17,7 +17,14 @@ Sources that are not code.claude.com pages:
   https://google.github.io/eng-practices/review/developer/small-cls.html (read 2026-11-26)
 - `test-impact-analysis`: Paul Hammant, The Rise of Test Impact Analysis,
   https://martinfowler.com/articles/rise-test-impact-analysis.html (read 2026-11-29)
+- `test-pyramid`: Ham Vocke, The Practical Test Pyramid,
+  https://martinfowler.com/articles/practical-test-pyramid.html (read 2026-12-05)
+- `swe-at-google`: Software Engineering at Google, ch. 11 Testing Overview and ch. 12 Unit Testing,
+  https://abseil.io/resources/swe-book/html/ch11.html and .../ch12.html (read 2026-12-05)
 - `validator`: the output of `claude plugin validate --strict`
+- `established practice`: common test design practice (equivalence partitions, boundary
+  values, decision tables, state transitions, error guessing, risk-based testing), described
+  in this repo's own words with no single source quoted
 - `project rule`: this repo's own rule; no outside doc covers it
 
 ## Memory and context
@@ -49,7 +56,7 @@ Sources that are not code.claude.com pages:
 |---|---|---|---|
 | Every agent has `name` and a specific `description` | Delegation matches on the description | sub-agents | AGT-1 |
 | Restrict tools (`tools` or `disallowedTools`) | Enforced by Claude Code, not by the prompt | sub-agents | AGT-2 |
-| Set `model` explicitly, per job: planning and review on `opus` (`plan-reviewer`, `rules-reviewer`, and the `dev`, `spec`, `small-change` and `explore` skills), execution on `sonnet` (`verifier`, `docs-updater`). A skill's `model` covers only the turn it starts, so the build after `dev`'s Gate 1 runs on the session's model | Each job gets the model it needs whatever the session runs on; cost and quality | sub-agents, skills, project rule | AGT-3, `tests/test_manifests.py` |
+| Set `model` explicitly, per job: planning and review on `opus` (`plan-reviewer`, `rules-reviewer`, and the `dev`, `spec`, `small-change`, `explore`, `qa` and `test-change` skills), execution on `sonnet` (`verifier`, `docs-updater`). A skill's `model` covers only the turn it starts, so the build after `dev`'s Gate 1 runs on the session's model | Each job gets the model it needs whatever the session runs on; cost and quality | sub-agents, skills, project rule | AGT-3, `tests/test_manifests.py` |
 | Reviewers get no write tools | A reviewer that can edit stops being a reviewer | best-practices | AGT-4 |
 | Restate rules in the delegation prompt | Subagents do not inherit the conversation | sub-agents | agent prompts |
 
@@ -74,9 +81,9 @@ Sources that are not code.claude.com pages:
 | Reference scripts via `"$CLAUDE_PROJECT_DIR"` or `${CLAUDE_PLUGIN_ROOT}` | Hooks run from varying working directories | hooks | HK-1 |
 | Test every hook script | A broken hook can block every session | hooks-guide | HK-2 |
 | Stop hooks check `stop_hook_active` | Prevents an endless stop loop | hooks | HK-3 |
-| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate`, `explore_report_gate` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
+| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate`, `explore_report_gate`, `qa_write_scope`, `qa_report_gate` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
 | Feed tool-result problems back with PostToolUse `decision: "block"` | Claude fixes them in the same turn | hooks | `lint_on_edit` |
-| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | all four hooks, pipe tests on malformed input |
+| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | all six hooks, pipe tests on malformed input |
 | Hooks are best-effort; hard limits go in permissions | A timeout lets the call proceed | hooks | SET-3 |
 
 ## Plugins and marketplaces
@@ -118,6 +125,15 @@ Sources that are not code.claude.com pages:
 | Explore the running app in charters and record what each one covered, applying a numbered heuristic list, each marked applied or not applicable, with markup payloads that never open a dialog | Untested areas show up in the report instead of passing silently | owasp-wstg, explore-it, skill-authoring, project rule | `/agentic-sdlc:explore` (`skills/explore/reference.md` H-1 to H-9, `tests/test_manifests.py`) |
 | Explore only the flows a change touches, mapped from the changed files to each flow doc's `## Files`; keep a full sweep on request | A full sweep costs hundreds of turns; most changes touch a few flows | test-impact-analysis, project rule | `/agentic-sdlc:explore` (`explore_check.py --scope`, hook `explore_report_gate`, `tests/test_explore_check.py`) |
 | Run checks that can lock the test account last | A lockout ends the rest of the run | owasp-wstg | `/agentic-sdlc:explore` (H-9) |
+| A role skill holds the general standard and loads the task component the job needs | One entry point per role; each task keeps its own checked steps | project rule | `/agentic-sdlc:qa` |
+| Check a built change in a new session that did not write it | "A second session is also the easiest independent reviewer you can get" | best-practices | `/agentic-sdlc:qa`, `/agentic-sdlc:test-change` |
+| Review acceptance criteria for testability and negative scenarios | A criterion nobody can test, or with one meaning missing, cannot be checked | best-practices, established practice | `/agentic-sdlc:test-change` |
+| Analyse product risk and the change's impact; risk sets test depth and order | The higher the risk, the more testing it gets, and the earlier | swe-at-google, established practice | `/agentic-sdlc:test-change`, `qa_check.py` |
+| Design tests by technique, and test each criterion beyond its happy path | Defects cluster at boundaries, invalid inputs and error paths | established practice | `qa_check.py` |
+| Most tests are small unit tests through the public interface; fewer at each level above | Small tests are fast and pinpoint failures; high-level tests are slow and brittle | test-pyramid, swe-at-google | `/agentic-sdlc:qa` (`skills/qa/reference.md`) |
+| A test counts only if it asserts the behaviour: state over interactions, no logic in tests, clear failure messages | Coverage measures that a line ran, not what happened as a result | swe-at-google | `/agentic-sdlc:qa` (`skills/qa/reference.md`), `/agentic-sdlc:test-change` |
+| The QA verdict is computed from the report by rule | A verdict written in prose can be softened; a rule over the rows cannot | project rule | `qa_check.py` |
+| QA writes test files and its reports only | QA that edits app code stops being independent | project rule | `qa_write_scope` |
 
 ## Writing (project rules)
 

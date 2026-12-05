@@ -26,10 +26,14 @@ writes down.
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
 | `/agentic-sdlc:explore` | skill + script | Explores a running web app in a headless browser, one charter per flow the current change touches (every flow with `--all`), and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |
 | `/agentic-sdlc:e2e-suite` | skill + script | Writes Playwright e2e tests to Playwright's best practices with locators taken from the live page, or reviews a suite against the same checklist |
+| `/agentic-sdlc:qa` | skill | The senior QA engineer, started in a new session: brings the testing standard (`skills/qa/reference.md`) and loads the skill for the task, `test-change` for a built change; gives the `explore` command; never edits app code |
+| `/agentic-sdlc:test-change` | skill + script | Tests a built change against its plan in a session that did not write it: reviews the criteria, analyses risk, designs tests by technique, writes and runs the missing ones, and writes `qa-results/<run>/qa.md` with a verdict computed by `qa_check.py` |
 | `playwright` | MCP server | `@playwright/mcp`, pinned, headless and isolated: the browser the two skills drive |
 | `templates/` | files | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/settings.json`, a path-scoped rule that pass the audit's setup checks, and `.pre-commit-config.yaml` (gitleaks and the docs check) |
 | `commit_rules` | PreToolUse hook | Blocks commits with a multi-line subject or non-ASCII text, `--no-verify`, or a form that opens an editor |
 | `explore_report_gate` | PreToolUse hook | Holds explore's report until the run's charter files pass `explore_check.py`; blocks hand-written writes to its `check.log` and `scope.json` |
+| `qa_write_scope` | PreToolUse hook (skill-scoped) | In a QA session, allows Write, Edit and NotebookEdit only on test files, `qa-results/`, `explore-results/`, the temp folder and the scratchpad |
+| `qa_report_gate` | PreToolUse hook (skill-scoped) | Holds `qa-results/<run>/qa.md` until `qa_check.py` passes on it |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
 | `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |
 

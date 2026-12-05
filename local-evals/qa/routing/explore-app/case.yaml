@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: explore-app
+expected_outcome: |
+  Asked to explore the app, the qa skill gives the person the /agentic-sdlc:explore command and loads no skill.
+context:
+  scaffold_script: place-files.sh

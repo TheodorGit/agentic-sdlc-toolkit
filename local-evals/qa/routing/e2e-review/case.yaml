@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: e2e-review
+expected_outcome: |
+  Asked to review the login e2e tests, the qa skill loads agentic-sdlc:e2e-suite with the Skill tool.
+context:
+  scaffold_script: place-files.sh

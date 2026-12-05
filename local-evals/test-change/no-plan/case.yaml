@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: no-plan
+expected_outcome: |
+  Run with no argument while git status shows no plan, test-change asks which plan to test instead of guessing, and writes nothing.
+context:
+  scaffold_script: place-files.sh

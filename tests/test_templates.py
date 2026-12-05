@@ -70,3 +70,9 @@ def test_settings_template_asks_before_commit_and_every_push_form():
     for tool in ("Bash", "PowerShell"):
         assert f"{tool}(git commit *)" in ask
         assert all(f"{tool}({form})" in ask for form in PUSH_FORMS)
+
+
+def test_templates_hand_a_built_change_to_qa():
+    gitignore = (TEMPLATES / "gitignore.template").read_text(encoding="utf-8").splitlines()
+    assert "qa-results/" in gitignore
+    assert "/agentic-sdlc:qa" in (TEMPLATES / "CLAUDE.md.template").read_text(encoding="utf-8")

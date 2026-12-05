@@ -10,6 +10,7 @@ Claude does the work in every phase; a person approves at three gates. Component
 | Plan | `/agentic-sdlc:dev` writes `docs/plans/<slug>.md` with `## Acceptance criteria` (or `Spec: <path>` when built from a spec), a `## UI contract` for UI work and a `## Coverage` table with one row per item, checked by `plan_check.py`; then the `plan-reviewer` agent (on Opus) checks the plan, the Coverage rows, the repo's engineering standard and that the pages a plan cites under `## Sources` say what it claims | **Gate 1:** approve the plan after the review |
 | Small change | `/agentic-sdlc:small-change` skips spec, plan and plan review for a change within the size limits (3 code files, 100 lines unless `AGENTS.md` sets its own): `size_check.py` measures it, the local checks run, then `/agentic-sdlc:commit`. A bigger request edits nothing and gets slices plus a `/agentic-sdlc:dev` line | No Gate 1 (no plan); Gates 2 and 3 still hold through `commit` |
 | Build | Claude in acceptEdits or auto mode; `lint_on_edit` hook; `team_gate` hook for agent teams; `/agentic-sdlc:e2e-suite write` adds browser tests with locators taken from the live page through the `playwright` MCP server | - |
+| QA | `/agentic-sdlc:qa <plan path>` in a new session, loading `test-change`: reviews the criteria, analyses risk, designs tests by technique, writes and runs the missing ones, and writes `qa-results/<run>/qa.md` with a verdict computed by `qa_check.py`; the `qa_write_scope` and `qa_report_gate` hooks hold the session to test files and a checked report | - |
 | Verify | `verifier` agent runs the repo's documented checks; `/agentic-sdlc:explore` (human-triggered) explores the flows the change touches (every flow with `--all`) in a headless browser and reports confirmed bugs with evidence; the `explore_report_gate` hook holds its report until `explore_check.py` passes on the charter files | - |
 | Triage failures | `/agentic-sdlc:triage-failures` groups a run's failures by root cause into a short report, with optional defect drafts | - |
 | Review | `rules-reviewer` agent checks the change against `CLAUDE.md`, `AGENTS.md`, `.claude/rules/`; `/agentic-sdlc:e2e-suite review` checks browser tests against Playwright's best practices | - |
@@ -29,7 +30,9 @@ flowchart LR
     SC[small-change] -- too big --> P
     SC --> LC[local checks]
     LC --> D
-    B --> D[docs-updater]
+    B --> Q["qa: test-change (new session)"]
+    Q -- not ready --> B
+    Q -- ready --> D[docs-updater]
     D --> V[verifier]
     V -- fail --> T[triage-failures]
     T --> B

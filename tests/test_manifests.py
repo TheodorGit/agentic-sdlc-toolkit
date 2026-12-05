@@ -17,7 +17,7 @@ AGENT_FIELDS = {"name", "description", "tools", "disallowedTools", "model", "per
                 "omitClaudeMd", "background", "color", "initialPrompt"}
 SKILL_FIELDS = {"name", "description", "when_to_use", "disable-model-invocation",
                 "user-invocable", "allowed-tools", "disallowed-tools", "context", "agent",
-                "model", "paths",
+                "model", "paths", "hooks",
                 "argument-hint", "license", "compatibility", "metadata"}
 
 
@@ -143,7 +143,8 @@ def test_model_per_job():
                                             "docs-updater")} == {
         "plan-reviewer": "opus", "rules-reviewer": "opus", "verifier": "sonnet",
         "docs-updater": "sonnet"}
-    assert all(models[name] == "opus" for name in ("dev", "spec", "small-change", "explore"))
+    assert all(models[name] == "opus" for name in ("dev", "spec", "small-change", "explore", "qa",
+                                                   "test-change"))
 
 
 def test_skill_script_commands_are_allowed_in_both_shells():
@@ -365,7 +366,8 @@ def test_dev_plans_reviews_and_never_commits():
         for python in ("python", "python3")}
     body = text.split("---", 2)[2]
     for needle in ("agentic-sdlc:plan-reviewer", "/agentic-sdlc:commit", "/agentic-sdlc:spec",
-                   "/agentic-sdlc:small-change", f"python {PLAN_CHECK} <plan path>"):
+                   "/agentic-sdlc:small-change", "/agentic-sdlc:qa",
+                   f"python {PLAN_CHECK} <plan path>"):
         assert needle in body, needle
 
 
@@ -438,3 +440,69 @@ def test_plan_reviewer_checks_sources():
                  PLUGIN_ROOT / "templates/claude/settings.json.template"):
         allow = json.loads(path.read_text(encoding="utf-8"))["permissions"].get("allow", [])
         assert not {"WebFetch", "WebFetch(domain:*)"} & set(allow), path.name
+
+
+QA = PLUGIN_ROOT / "skills/qa"
+TEST_CHANGE = PLUGIN_ROOT / "skills/test-change"
+SCOPE_HOOK = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/qa_write_scope.py"'
+GATE_HOOK = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/qa_report_gate.py"'
+
+
+def _frontmatter(path):
+    text = path.read_text(encoding="utf-8")
+    raw, body = text.split("\n---", 1)
+    return audit.parse_frontmatter(text), raw, body
+
+
+def _hook_commands_in(raw):
+    assert "PreToolUse:" in raw
+    assert re.search(r"matcher:\s*[\"']?Write\|Edit\|NotebookEdit[\"']?\s*$", raw, re.M)
+    return re.findall(r"command:\s*(python .+?)\s*$", raw, re.M)
+
+
+def test_qa_role_skill():
+    meta, raw, body = _frontmatter(QA / "SKILL.md")
+    assert meta["name"] == "qa" and meta["model"] == "opus"
+    assert str(meta["disable-model-invocation"]).lower() == "true"
+    assert meta["argument-hint"] == "[task, or a plan path]"
+    assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
+    assert _hook_commands_in(raw) == [SCOPE_HOOK]
+    for needle in ("test-change", "e2e-suite", "triage-failures", "/agentic-sdlc:explore",
+                   "reference.md"):
+        assert needle in body, needle
+
+
+def test_qa_reference_is_the_testing_standard():
+    text = (QA / "reference.md").read_text(encoding="utf-8")
+    sections = {}
+    for chunk in text.split("\n## ")[1:]:
+        title, _, rest = chunk.partition("\n")
+        sections[re.sub(r"^\d+\.\s*", "", title.strip().lower())] = rest
+    for name in ("criteria review", "risk analysis", "techniques", "level", "judging a test"):
+        [body] = [rest for title, rest in sections.items() if title.startswith(name)]
+        assert re.search(r"\[(Best practices|Test pyramid|SWE at Google 1[12]|Established "
+                         r"practice)\]", body), f"{name}: no source named"
+    assert "pyramid" in text.lower() and "Google" in text
+    assert len(text.splitlines()) < 200
+
+
+def test_test_change_task_skill():
+    meta, raw, body = _frontmatter(TEST_CHANGE / "SKILL.md")
+    assert meta["name"] == "test-change" and meta["model"] == "opus"
+    assert "disable-model-invocation" not in meta  # qa loads it with the Skill tool
+    assert meta["argument-hint"] == "[plan path]"
+    git = ("git status --porcelain --untracked-files=all", "git diff HEAD")
+    assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {
+        "Read", "Glob", "Grep", *(f"{tool}({cmd})" for tool in ("Bash", "PowerShell")
+                                  for cmd in git)}
+    assert _hook_commands_in(raw) == [SCOPE_HOOK, GATE_HOOK]
+    assert "${CLAUDE_PLUGIN_ROOT}/skills/qa/reference.md" in body
+
+
+def test_qa_hooks_run_only_where_a_qa_skill_ran():
+    hooks = json.loads((PLUGIN_ROOT / "hooks/hooks.json").read_text(encoding="utf-8"))
+    text = json.dumps(hooks)
+    assert "qa_write_scope" not in text and "qa_report_gate" not in text
+    for name in ("qa_write_scope.py", "qa_report_gate.py"):
+        assert (PLUGIN_ROOT / "hooks" / name).is_file()
+    assert (TEST_CHANGE / "scripts/qa_check.py").is_file()  # the report gate's one dependency

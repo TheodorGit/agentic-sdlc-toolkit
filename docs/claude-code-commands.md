@@ -36,7 +36,7 @@ Run the exercises from the repo root in a session started with
 | `/model [model]` | Switches model | Hard reasoning vs. quick edits | Switch to a smaller model for a rename, then back | |
 | `/effort [level]` | Sets reasoning effort | Raise it for design, lower it for routine work | `/effort status` | |
 | `/permissions` | Manages allow, ask and deny rules | Fewer prompts for safe commands; blocking risky ones | Find the `.env` deny rules from `.claude/settings.json` | |
-| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's four hooks: `commit_rules`, `explore_report_gate`, `lint_on_edit`, `team_gate` | |
+| `/hooks` | Shows configured hooks by event | Checking a hook is wired | Find the plugin's four hooks: `commit_rules`, `explore_report_gate`, `lint_on_edit`, `team_gate`; in a QA session also `qa_write_scope` and `qa_report_gate` | |
 | `/skills` | Lists skills | Checking a skill loaded | Find `agentic-sdlc:audit` | |
 | `/agentic-sdlc:small-change [what]` | Makes a small fix without spec or plan, checks its size, runs the local checks, hands off to `/agentic-sdlc:commit` | A typo or a one-function bug | In a scratch repo: ask for a typo fix, then for "user accounts with login" and see it edit nothing and give a `/agentic-sdlc:dev` line | |
 | `/reload-plugins` | Reloads plugins without restarting | After editing an agent, skill or hook | Edit the verifier's description, reload, check `/agents` | |
@@ -48,6 +48,8 @@ Run the exercises from the repo root in a session started with
 | Command | What it does | When to use it | Exercise | Tried |
 |---|---|---|---|---|
 | `/agentic-sdlc:audit [repo]` | Scores a repo against the best practices | Before and after improving a repo | Run it on this repo, then on another repo | |
+| `/agentic-sdlc:qa [task, or a plan path]` | In a new session, starts the senior QA engineer: loads `test-change` for a built change, `e2e-suite` for browser tests or `triage-failures` for a failing run, and gives the `explore` command | After `dev` reports a built change, before `/agentic-sdlc:commit` | In a new session in a scratch copy of a built change: `/agentic-sdlc:qa <plan path>`, then ask it to edit an app file and read the denial | |
+| `/agentic-sdlc:test-change [plan path]` | Tests a built change against its plan in a session that did not write it and writes `qa-results/<run>/qa.md` with a verdict | Normally loaded by `/agentic-sdlc:qa`; run it directly to skip the routing | In a QA session, check `/hooks` lists `qa_write_scope.py` and `qa_report_gate.py` | |
 | `/agentic-sdlc:docs-setup` | Writes flow docs, architecture and an index from the code, installs the docs check | Once per repo, before the first feature | In a scratch copy of a small app: run it, read one flow doc's `## Files`, run `pre-commit install`, change a listed file and try to commit without the doc | |
 | (agent) `agentic-sdlc:verifier` | Runs the documented checks, reports with evidence | Before saying "done" | "Use agentic-sdlc:verifier on this repo" | |
 | (agent) `agentic-sdlc:rules-reviewer` | Checks a diff against the repo's written rules | Before committing | Give it `git diff` output of a small change | |

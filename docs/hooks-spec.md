@@ -237,6 +237,77 @@ error, 3 a bug in the script.
 The first row that matches decides. Row 8 also covers a missing run folder. Edit and shell
 writes are not gated: the gate stops a run that skips steps, not one that evades it.
 
+## `qa_write_scope.py` (PreToolUse, matcher `Write|Edit|NotebookEdit`, registered in `qa` and `test-change`)
+
+Holds a QA session to test files and QA output. It is in the frontmatter `hooks` of the `qa`
+and `test-change` skills, not in `hooks.json`, so it runs only in a session where one of them
+ran, and stays on until `/clear` or `/resume` (`/hooks` lists it there).
+
+**Input fields used:** `tool_name`, `tool_input.file_path` (`tool_input.notebook_path` for
+`NotebookEdit`), `cwd`, `scratchpad_dir`.
+
+**Root:** `CLAUDE_PROJECT_DIR`; the input's `cwd` only when that is unset. The path and the root are
+compared after turning backslashes into `/`, collapsing `..` with `posixpath.normpath` and
+casefolding, so a Windows path in either case gives the same answer as its POSIX form. The
+root is also tried after `os.path.realpath`.
+
+**Decision**, the first line that matches:
+1. The path is inside the root: a folder of its repo-relative path that starts with `.` blocks it
+   (`.github/`, `.claude/`, even when named like a test). Then it is allowed when it is under
+   `qa-results/` or `explore-results/`, when it has a folder named `tests` or `test`, or when
+   `size_check.kind()` (loaded from `skills/small-change/scripts/size_check.py`) calls it `test`;
+   any other path is blocked. Folders above the root never count, so a repo under a folder named
+   `test`, `.work` or the temp folder still blocks `src/app.py`.
+2. The path is outside the root: allowed only under `tempfile.gettempdir()` or the input's
+   `scratchpad_dir` (where `triage-failures` writes its work files); else blocked.
+
+| # | Input | Exit | stderr says |
+|---|---|---|---|
+| 1 | stdin not JSON, or not an object | 0 | `qa_write_scope.py: <why>` |
+| 2 | `tool_name` is none of the three | 0 | nothing |
+| 3 | `tool_input` is not an object, has no path, or no root is known | 0 | `qa_write_scope.py:` note |
+| 4 | the path is allowed by the decision above | 0 | nothing |
+| 5 | blocked: not a test or QA path | 2 | the qa session writes only test files, `qa-results/` and `explore-results/` |
+| 6 | blocked: in a dot folder | 2 | the qa session does not write in a folder that starts with '.' |
+| 7 | blocked: outside the repo | 2 | the qa session does not write outside the repo, except the temp folder and the session scratchpad |
+| 8 | any unexpected error in the hook | 0 | `qa_write_scope.py:` note |
+
+Known edges. A root `conftest.py`, a page object outside a test folder, `playwright.config.*`
+and anything in a dot folder are blocked, so QA asks Dev for them in its report. Shell commands
+that write files are not seen (the hook covers the three file tools), and auto-memory writes in
+a QA session are blocked. The allow list is by path: a "test" file can hold app code, which the
+commit gates and `/code-review` see.
+
+## `qa_report_gate.py` (PreToolUse, matcher `Write|Edit|NotebookEdit`, registered in `test-change`)
+
+Blocks the `test-change` skill's `qa.md` until `qa_check.py` passes on the content. Registered
+like `qa_write_scope.py`, in the skill's frontmatter after it.
+
+**Input fields used:** `tool_name`, `tool_input.file_path` or `notebook_path`,
+`tool_input.content`, `cwd`. The root and path handling are the same as in `qa_write_scope.py`
+(each hook keeps its own copy so it runs alone).
+
+**Path match:** the repo-relative path is `qa-results/<run>/qa.md`, one folder deep.
+
+**Check:** `<sys.executable> <plugin root>/skills/test-change/scripts/qa_check.py -`, with the
+report text on stdin, the repo root as the working folder (the script finds the plan from there)
+and a 20 second timeout (`TIMEOUT`). Script exits: 0 pass, 1 problems (one per stdout line), 2
+usage error.
+
+| # | Input | Exit | stderr says |
+|---|---|---|---|
+| 1 | stdin not JSON, or not an object | 0 | `qa_report_gate.py: <why>` |
+| 2 | `tool_name` is none of the three | 0 | nothing |
+| 3 | `tool_input` is not an object, has no path, or no root is known | 0 | `qa_report_gate.py:` note |
+| 4 | path is not `qa-results/<run>/qa.md` | 0 | nothing |
+| 5 | path matches, tool is `Edit` or `NotebookEdit` | 2 | write the whole qa.md with Write, so qa_check.py can check it |
+| 6 | path matches, tool is `Write`, and the check script is missing | 0 | note |
+| 7 | as 6; the script cannot start, or runs past `TIMEOUT` | 0 | note |
+| 8 | as 7; script exit 0 | 0 | nothing |
+| 9 | as 7; script exit 1 with at least one non-blank stdout line | 2 | `qa.md is blocked until qa_check.py passes: fix these, then write it again`, then at most 40 problem lines and `... N more` when there are more |
+| 10 | as 7; script exit 1 with no non-blank stdout line, or any other exit code | 0 | note naming the exit code |
+| 11 | any unexpected error in the hook | 0 | note |
+
 ## `docs_check.py` (git `commit-msg` hook, no Claude)
 
 Lives at `plugins/agentic-sdlc/skills/docs-setup/scripts/docs_check.py`. The docs-setup skill copies

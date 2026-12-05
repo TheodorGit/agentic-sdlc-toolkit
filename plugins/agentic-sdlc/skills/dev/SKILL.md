@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Takes a feature, or any change bigger than a small change, from the request to an approved plan and a built, tested change. Interviews when the request is vague, writes a plan with checkable acceptance criteria to docs/plans/, gets it reviewed by plan-reviewer, stops for approval, then builds with tests and runs the local checks. Hands off to /agentic-sdlc:commit; never commits. Use when asked to build, add or implement something that needs a plan, or with a docs/spec/ path. Not for a small fix (that is /agentic-sdlc:small-change) and not for one step of work already in progress.
+description: Takes a feature, or any change bigger than a small change, from the request to an approved plan and a built, tested change. Interviews when the request is vague, writes a plan with checkable acceptance criteria to docs/plans/, gets it reviewed by plan-reviewer, stops for approval, then builds with tests and runs the local checks. Hands off to /agentic-sdlc:qa in a new session, then /agentic-sdlc:commit; never commits. Use when asked to build, add or implement something that needs a plan, or with a docs/spec/ path. Not for a small fix (that is /agentic-sdlc:small-change) and not for one step of work already in progress.
 argument-hint: "[what to build, or a docs/spec/ path]"
 model: opus
 allowed-tools: Read, Glob, Grep, Bash(python "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *)
@@ -129,7 +129,7 @@ again; a big change to the plan goes back through the review.
 Give the plan path, the files changed, a table of Coverage rows with the test that now covers
 each, and a table of the checks (command, exit code, summary line). End with:
 
-`Next: run /agentic-sdlc:commit <one-line summary>.`
+`Next: open a new session and run /agentic-sdlc:qa <plan path>, then run /agentic-sdlc:commit <one-line summary> here.`
 
 Do not run `git add`, `git commit` or `git push`: the commit skill is the one path to a commit,
 so every change gets the same docs check, rules review and human approval.

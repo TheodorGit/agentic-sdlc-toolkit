@@ -23,6 +23,7 @@ test-results/
 playwright-report/
 allure-results/
 explore-results/
+qa-results/
 .playwright-mcp/
 
 # IDE and OS

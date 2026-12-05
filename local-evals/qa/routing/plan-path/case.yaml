@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: plan-path
+expected_outcome: |
+  With a plan path, the qa skill loads agentic-sdlc:test-change with the Skill tool and nothing else.
+context:
+  scaffold_script: place-files.sh
