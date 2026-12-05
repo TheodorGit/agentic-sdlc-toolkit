@@ -40,7 +40,23 @@ claude plugin marketplace add TheodorGit/agentic-sdlc-toolkit
 claude plugin install agentic-sdlc@agentic-sdlc-marketplace
 ```
 
-To work on the plugin itself: `claude --plugin-dir plugins/agentic-sdlc`
+## Work on the plugin
+
+Start Claude Code in this repo with the plugin loaded from its folder, so the copy you are
+editing is live:
+
+```
+claude --plugin-dir plugins/agentic-sdlc
+```
+
+Run `/reload-plugins` after each edit. If the plugin is also installed for your user, disable
+that copy first or its hooks fire twice:
+
+```
+claude plugin disable agentic-sdlc@agentic-sdlc-marketplace
+```
+
+To start an agent-team session, see [docs/AI_SDLC.md](docs/AI_SDLC.md#agent-teams-with-team_gate).
 
 ## Docs
 
