@@ -479,10 +479,9 @@ def test_qa_reference_is_the_testing_standard():
         title, _, rest = chunk.partition("\n")
         sections[re.sub(r"^\d+\.\s*", "", title.strip().lower())] = rest
     for name in ("criteria review", "risk analysis", "techniques", "level", "judging a test"):
-        [body] = [rest for title, rest in sections.items() if title.startswith(name)]
-        assert re.search(r"\[(Best practices|Test pyramid|SWE at Google 1[12]|Established "
-                         r"practice)\]", body), f"{name}: no source named"
-    assert "pyramid" in text.lower() and "Google" in text
+        assert [title for title in sections if title.startswith(name)], f"{name}: missing"
+    # Owner rule: the testing standard is written in this repo's own words, quoting no book.
+    assert "Google" not in text and "abseil" not in text
     assert len(text.splitlines()) < 200
 
 

@@ -19,12 +19,11 @@ Sources that are not code.claude.com pages:
   https://martinfowler.com/articles/rise-test-impact-analysis.html (read 2026-11-29)
 - `test-pyramid`: Ham Vocke, The Practical Test Pyramid,
   https://martinfowler.com/articles/practical-test-pyramid.html (read 2026-12-05)
-- `swe-at-google`: Software Engineering at Google, ch. 11 Testing Overview and ch. 12 Unit Testing,
-  https://abseil.io/resources/swe-book/html/ch11.html and .../ch12.html (read 2026-12-05)
 - `validator`: the output of `claude plugin validate --strict`
-- `established practice`: common test design practice (equivalence partitions, boundary
-  values, decision tables, state transitions, error guessing, risk-based testing), described
-  in this repo's own words with no single source quoted
+- `established practice`: common test design and unit test practice (equivalence partitions,
+  boundary values, decision tables, state transitions, error guessing, risk-based testing,
+  judging what a test asserts), described in this repo's own words with no single source
+  quoted
 - `project rule`: this repo's own rule; no outside doc covers it
 
 ## Memory and context
@@ -128,10 +127,10 @@ Sources that are not code.claude.com pages:
 | A role skill holds the general standard and loads the task component the job needs | One entry point per role; each task keeps its own checked steps | project rule | `/agentic-sdlc:qa` |
 | Check a built change in a new session that did not write it | "A second session is also the easiest independent reviewer you can get" | best-practices | `/agentic-sdlc:qa`, `/agentic-sdlc:test-change` |
 | Review acceptance criteria for testability and negative scenarios | A criterion nobody can test, or with one meaning missing, cannot be checked | best-practices, established practice | `/agentic-sdlc:test-change` |
-| Analyse product risk and the change's impact; risk sets test depth and order | The higher the risk, the more testing it gets, and the earlier | swe-at-google, established practice | `/agentic-sdlc:test-change`, `qa_check.py` |
+| Analyse product risk and the change's impact; risk sets test depth and order | The higher the risk, the more testing it gets, and the earlier | established practice | `/agentic-sdlc:test-change`, `qa_check.py` |
 | Design tests by technique, and test each criterion beyond its happy path | Defects cluster at boundaries, invalid inputs and error paths | established practice | `qa_check.py` |
-| Most tests are small unit tests through the public interface; fewer at each level above | Small tests are fast and pinpoint failures; high-level tests are slow and brittle | test-pyramid, swe-at-google | `/agentic-sdlc:qa` (`skills/qa/reference.md`) |
-| A test counts only if it asserts the behaviour: state over interactions, no logic in tests, clear failure messages | Coverage measures that a line ran, not what happened as a result | swe-at-google | `/agentic-sdlc:qa` (`skills/qa/reference.md`), `/agentic-sdlc:test-change` |
+| Test each behaviour at the level where it lives (unit, integration and API, e2e), each level for what only it can show, detailed cases at the faster levels | Each level finds a different kind of failure; a change usually needs more than one | test-pyramid, established practice | `/agentic-sdlc:qa` (`skills/qa/reference.md`) |
+| A test counts only if it asserts the outcome, has no logic, shows expected and actual, runs independently, and passes the checks for its level: unit (state over mocks, public interface), integration and API (real dependency or faithful fake, the contract, own data), e2e (the `e2e-suite` checklist) | Coverage shows code ran, not that its result was right; each level fails in its own ways | established practice, playwright.dev best-practices | `/agentic-sdlc:qa` (`skills/qa/reference.md`), `/agentic-sdlc:test-change` |
 | The QA verdict is computed from the report by rule | A verdict written in prose can be softened; a rule over the rows cannot | project rule | `qa_check.py` |
 | QA writes test files and its reports only | QA that edits app code stops being independent | project rule | `qa_write_scope` |
 

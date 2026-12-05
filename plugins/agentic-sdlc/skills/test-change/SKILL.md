@@ -78,10 +78,11 @@ gets its invalid transitions; error guessing goes over the rest. Every `AC-n` an
 
 ## 5. Judge the tests that exist
 
-For each designed test, find the existing test that would cover it and hold it to section 5.
-One that passes every check is `covered`. One that fails a check (asserts only that the call
-did not raise, tests a mock, computes its expected value, would break on an unrelated change)
-does not cover the item, whatever its name says: it gets no `covered` row, it is a finding of
+For each designed test, find the existing test that would cover it and hold it to section 5:
+the checks for every test and the checks for its level. One that passes them is `covered`. One
+that fails a check (asserts only that the call did not raise, computes its expected value,
+depends on another test, tests a mock in a unit test, mocks away the database in an
+integration test, uses a fixed wait in an e2e test) does not cover the item, whatever its name says: it gets no `covered` row, it is a finding of
 kind `test` naming the file, the test and the check it fails, and the design it was meant to
 meet is written in step 6.
 

@@ -32,22 +32,11 @@ verbatim and partly as WebFetch's summary; only verbatim text is quoted here.
   state transitions, error guessing, risk-based testing), written in this repo's own words
   with no single source quoted.
 - Ham Vocke, "The Practical Test Pyramid", https://martinfowler.com/articles/practical-test-pyramid.html:
-  "Write _lots_ of small and fast _unit tests_."; "The more high-level you get the fewer tests
-  you should have."; "Don't reflect your internal code structure within your unit tests. Test
-  for observable behaviour instead."
-- Software Engineering at Google, ch. 11 "Testing Overview",
-  https://abseil.io/resources/swe-book/html/ch11.html: "a mix of around 80% of our tests being
-  narrow-scoped unit tests"; "code coverage only measures that a line was invoked, not what
-  happened as a result"; "test everything that you don't want to break"; "a test should be
-  obvious upon inspection".
-- Software Engineering at Google, ch. 12 "Unit Testing",
-  https://abseil.io/resources/swe-book/html/ch12.html: "make calls against its public API
-  rather than its implementation details"; "write a test for each _behavior._"; "Interaction
-  tests tend to be more brittle than state tests."; "a brittle test is one that fails in the
-  face of an unrelated change to production code"; "A clear test is one whose purpose for
-  existing and reason for failing is immediately clear."; "in test code, stick to
-  straight-line code over clever logic"; a failure message "should clearly express the desired
-  outcome, the actual outcome, and any relevant parameters".
+  many small unit tests, fewer tests at each higher level, and unit tests that check
+  observable behaviour rather than the code's internal structure. Linked, not quoted.
+- Unit test practice (a test asserts the result, one behaviour per test, state over mock
+  interactions, no logic in the test, a failure message with expected and actual, not brittle
+  to unrelated changes): established practice, in this repo's own words.
 
 **Claude Code**
 - Skills, https://code.claude.com/docs/en/skills:
@@ -120,7 +109,7 @@ app code: `qa_write_scope`, in `qa`'s frontmatter, holds the session to test fil
 source:
 - **Criteria review** (best practices, established practice): each criterion can be judged pass or fail without asking
   anyone, has one meaning, and the change's negative scenarios are covered.
-- **Risk analysis** (SWE at Google ch. 11, established practice): what the change could break beyond its criteria (every
+- **Risk analysis** (established practice): what the change could break beyond its criteria (every
   caller of a changed function, shared helpers, data and schema changes, error paths, inputs
   from users or other systems), each with a level from likelihood and impact; the level sets
   how many techniques and in what order.
@@ -128,10 +117,10 @@ source:
   invalid), 3-value boundaries for ordered inputs, a decision table for combined conditions,
   state transitions (invalid ones too) for stateful behaviour, error guessing over input,
   output, logic, computation, interfaces and data.
-- **Level** (test pyramid, SWE at Google ch. 11): the lowest level that can observe the
+- **Level** (test pyramid, established practice): the lowest level that can observe the
   behaviour; most tests are small unit tests, fewer at each level above; through the public
   interface.
-- **Judging a test** (SWE at Google ch. 11, 12; test pyramid): it asserts the behaviour, not
+- **Judging a test** (established practice): it asserts the behaviour, not
   only that the code ran; state over mock interactions; no logic in the test; its failure
   message names expected and actual; it would not break on an unrelated change.
 
@@ -238,8 +227,8 @@ logged, and the step is committed. It is pushed with the rest of the refactor.
   loaded with the Skill tool, `explore` given to the person as a command, and a question when no
   task fits; and it links `reference.md`.
 - AC-3: `skills/qa/reference.md` has the five sections of the testing standard (criteria
-  review, risk analysis, techniques, level, judging a test), and every item names its source
-  (Anthropic's best practices, the test pyramid, SWE at Google, or established practice).
+  review, risk analysis, techniques, level, judging a test), in this repo's own words; the
+  only source it cites or quotes is Anthropic's best practices.
 - AC-4: `skills/test-change/SKILL.md` has `name: test-change`, no `disable-model-invocation`,
   `model: opus`, `argument-hint: "[plan path]"`, `allowed-tools` exactly `Read, Glob, Grep` plus
   `git status --porcelain --untracked-files=all` and `git diff HEAD` in both `Bash(...)` and
@@ -377,18 +366,18 @@ not the rebuild (step 4b), so no eval loop here.
   anything in a dot folder are blocked, so QA asks Dev; a shell command that writes is not seen; auto-memory writes in that
   session are blocked).
 - `docs/claude-code-commands.md`: rows for `/agentic-sdlc:qa` and `/agentic-sdlc:test-change`.
-- `docs/BEST_PRACTICES.md`: new sources `test-pyramid`, `swe-at-google` and
+- `docs/BEST_PRACTICES.md`: new sources `test-pyramid` and
   `established practice`. Workflow rows: "A role skill holds the general standard and loads the
   task component the job needs" (project rule; `qa`); "Check a built change in a new session
   that did not write it" (best-practices; `qa`, `test-change`); "Review acceptance criteria for
   testability and negative scenarios" (best-practices, established practice; `test-change`);
   "Analyse product risk and the change's impact; risk sets test depth and order"
-  (swe-at-google, established practice; `test-change`, `qa_check.py`); "Design tests by
+  (established practice; `test-change`, `qa_check.py`); "Design tests by
   technique, and test each criterion beyond its happy path" (established practice;
   `qa_check.py`); "Most tests are small unit tests through the public
-  interface; fewer at each level above" (test-pyramid, swe-at-google; `qa` reference); "A test
+  interface; fewer at each level above" (test-pyramid, established practice; `qa` reference); "A test
   counts only if it asserts the behaviour: state over interactions, no logic in tests, clear
-  failure messages" (swe-at-google; `qa` reference, `test-change`); "The QA verdict is computed
+  failure messages" (established practice; `qa` reference, `test-change`); "The QA verdict is computed
   from the report by rule" (project rule; `qa_check.py`); "QA writes test
   files and its reports only" (project rule; `qa_write_scope`). Hooks: the exit-2 row and the
   fail-open row name both new hooks.
@@ -437,8 +426,7 @@ not the rebuild (step 4b), so no eval loop here.
   (frontmatter values from `audit.parse_frontmatter`; hook matcher and command from the raw
   text, which the parser does not nest; the body names `test-change`, `e2e-suite`,
   `triage-failures`, `/agentic-sdlc:explore` and `reference.md`); a `reference.md` test for
-  AC-3 (the five headings; every section names a source; the test pyramid and SWE at Google
-  named); a `test-change`
+  AC-3 (the five headings; no book quoted or cited); a `test-change`
   test for AC-4; AC-11 (neither hook in `hooks.json`); `test_model_per_job` adds `qa` and
   `test-change`; `test_dev_plans_reviews_and_never_commits` also needs `/agentic-sdlc:qa` in the
   body.

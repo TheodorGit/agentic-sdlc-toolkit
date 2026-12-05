@@ -1,17 +1,10 @@
 # The testing standard
 
-The standard every QA task applies. Each item names its source in brackets:
-
-- [Best practices]: Anthropic, Claude Code best practices,
-  https://code.claude.com/docs/en/best-practices.
-- [Test pyramid]: Ham Vocke, "The Practical Test Pyramid" (martinfowler.com).
-- [SWE at Google 11] and [SWE at Google 12]: Software Engineering at Google, ch. 11
-  "Testing Overview" and ch. 12 "Unit Testing".
-- [Established practice]: common test design practice with no single source quoted here.
-
-Work through the sections in order: the criteria say what to test, the risks say how hard,
-the techniques say which cases, the level says where each test lives, and the last section
-says whether a test that exists counts.
+The standard every QA task applies. [Best practices] marks an item taken from Anthropic's
+Claude Code best practices, https://code.claude.com/docs/en/best-practices; the rest is
+common testing practice in this repo's own words. Work through the sections in order: the criteria say what
+to test, the risks say how hard, the techniques say which cases, the level says where each
+test lives, and the last section says whether a test that exists counts.
 
 ## 1. Criteria review
 
@@ -19,23 +12,21 @@ The acceptance criteria are what the tests must check, so a criterion nobody can
 problem with the criterion, not with the tests. Review them first. For each `AC-n` and `UI-n`:
 
 - [ ] **Pass or fail without asking anyone.** A test or a person can decide it from the
-  criterion alone. Claude works best with "something it can run that comes back pass or
-  fail" [Best practices].
+  criterion alone, by running something that comes back pass or fail [Best practices].
 - [ ] **One meaning.** Two readable meanings (inclusive or exclusive limit, rounded or
-  truncated, per item or per order) is a finding [Established practice].
+  truncated, per item or per order) is a finding.
 - [ ] **Negative scenarios.** A change that takes input but says nothing about invalid input,
-  an empty input or a failure is missing criteria [Established practice].
+  an empty input or a failure is missing criteria.
 - [ ] **Combinations agree.** Where criteria combine conditions, lay them out as a table of
   every combination: a combination no criterion decides, or two criteria that decide it
-  differently, is a finding [Established practice].
+  differently, is a finding.
 
 A problem found here is reported, not fixed: the plan belongs to whoever wrote it.
 
 ## 2. Risk analysis
 
 Look past the criteria at what the change could break, and spend the testing where a failure
-would hurt most: "test everything that you don't want to break" [SWE at Google 11]. Before
-choosing tests, work out what the change can reach [Established practice]. Check each:
+would hurt most. Before choosing tests, work out what the change can reach. Check each:
 
 - [ ] **Every caller of a changed function**, not only the one the plan names.
 - [ ] **Shared helpers** the change edits or now relies on.
@@ -43,8 +34,7 @@ choosing tests, work out what the change can reach [Established practice]. Check
 - [ ] **Error paths**: what happens when a call fails, times out or gets nothing back.
 - [ ] **Inputs from users or other systems**: anything not built by this code.
 
-Give each risk a level from how likely it is and how much harm it does [Established
-practice]:
+Give each risk a level from how likely it is and how much harm it does:
 
 | Level | When |
 |---|---|
@@ -58,7 +48,6 @@ test.
 ## 3. Techniques
 
 Pick the techniques that fit the input or the behaviour. One criterion often needs several.
-All are established test design practice [Established practice].
 
 - [ ] **Equivalence partitions**, when an input splits into groups the code should treat
   alike. One test per group, and the invalid groups count as much as the valid ones.
@@ -81,46 +70,68 @@ A happy-path test alone shows the code works once. It does not show where it sto
 
 ## 4. Level
 
-- [ ] **The lowest level that can observe the behaviour.** Test one component on its own when
-  the behaviour lives inside it; go up a level only when the behaviour lives in how
-  components work together [Established practice].
-- [ ] **Most tests are small unit tests.** "Write _lots_ of small and fast _unit tests_."
-  [Test pyramid]. Google aims for "a mix of around 80% of our tests being narrow-scoped unit
-  tests" [SWE at Google 11].
-- [ ] **Fewer at each level above.** "The more high-level you get the fewer tests you should
-  have." [Test pyramid]. An e2e test is for a user flow, not for a boundary a unit test can
-  reach.
-- [ ] **Through the public interface.** "make calls against its public API rather than its
-  implementation details" [SWE at Google 12]. "Don't reflect your internal code structure
-  within your unit tests. Test for observable behaviour instead." [Test pyramid].
+Each level finds a different kind of failure, and a change usually needs tests at more than
+one. The words in the first column are the ones reports use.
 
-Level words used in reports: `unit` (one component in isolation), `integration` (components
-or a real dependency together), `e2e` (through the UI or the deployed app).
+| Level | What it tests | Use it for |
+|---|---|---|
+| `unit` | one function, class or module on its own | logic, calculations, boundaries and invalid inputs inside one component |
+| `integration` | components together, or the code with a real dependency (database, queue, file system, another service); API tests through the HTTP layer count here | queries, stored data, the API contract (status, body, errors), wiring between modules |
+| `e2e` | the running app through its UI, as a user | user flows, what the user sees, and the pieces working together end to end |
+
+- [ ] **Pick the level where the behaviour lives.** A rounding rule lives in one function; a
+  filter on approved rows lives in the query; a label shown after a save lives in the UI.
+  Test each where it can be seen.
+- [ ] **Each level for what only it can show.** Do not repeat a boundary at e2e that a unit
+  test already pins, and do not stop at a unit test when the risk is in the query, the API
+  or the flow.
+- [ ] **Faster levels carry the detailed cases.** Many cases at the fast levels, a few
+  representative ones at the slow levels: a slow test run is skipped more often.
+- [ ] **Through the interface the level's users have.** A unit test calls the public
+  functions, an integration or API test calls the API or the module boundary, an e2e test
+  uses the UI. None asserts on internal structure.
 
 ## 5. Judging a test
 
-A test that exists counts as covering an item only if it passes every check here. A test
-that fails one is a finding, and the item is still uncovered.
+A test that exists counts as covering an item only if it passes the checks for every test and
+the checks for its level. A test that fails one is a finding, and the item is still
+uncovered.
 
-- [ ] **It asserts the behaviour, not only that the code ran.** "code coverage only measures
-  that a line was invoked, not what happened as a result" [SWE at Google 11]. A test that
-  calls the function and asserts nothing, or only that it did not raise, covers nothing.
-- [ ] **One behaviour per test, named after it.** "write a test for each _behavior._"
-  [SWE at Google 12]. "A clear test is one whose purpose for existing and reason for
-  failing is immediately clear." [SWE at Google 12]. A test named after a criterion must
-  assert what that criterion says.
-- [ ] **State over mock interactions.** "Interaction tests tend to be more brittle than state
-  tests." [SWE at Google 12]. Prefer asserting the result or the stored state over asserting
-  that a mock was called; a test of a mock tests the mock.
-- [ ] **No logic in the test.** "in test code, stick to straight-line code over clever
-  logic" [SWE at Google 12]; "a test should be obvious upon inspection" [SWE at Google 11].
-  No loops or branches that compute the expected value.
-- [ ] **Its failure message names expected and actual.** It "should clearly express the
-  desired outcome, the actual outcome, and any relevant parameters" [SWE at Google 12]. A
-  plain `assert x == y` in pytest does this; `assert ok` does not.
-- [ ] **It would not break on an unrelated change.** "a brittle test is one that fails in
-  the face of an unrelated change to production code" [SWE at Google 12]: no asserting on
-  private helpers, call order or incidental formatting.
+**Every test, at any level:**
+
+- [ ] **It asserts the outcome, not only that something ran.** Coverage shows code ran, not
+  that its result was right. A test that asserts nothing, or only that no error was raised,
+  covers nothing.
+- [ ] **One behaviour per test, named after it.** Its name says what it checks. A test named
+  after a criterion must assert what that criterion says.
+- [ ] **No logic in the test.** Straight-line steps a reader can check at a glance: no loops
+  or branches that compute the expected value.
+- [ ] **Its failure shows expected and actual.** A plain `assert x == y` in pytest or
+  `expect(...)` in Playwright does this; `assert ok` does not.
+- [ ] **Independent and repeatable.** It sets up the data it needs, passes alone and in any
+  order, and gives the same result on every run: no dependence on another test, the clock,
+  random values or a shared record it did not create.
+
+**Unit:**
+
+- [ ] **State over mock interactions.** Assert the result or the stored state rather than that
+  a mock was called; a test of a mock tests the mock.
+- [ ] **Through the public interface.** No asserting on private helpers, call order or
+  incidental formatting, so it does not break on an unrelated change.
+
+**Integration and API:**
+
+- [ ] **The real dependency, or a faithful stand-in.** The database, queue or service the
+  behaviour depends on is real (a test database, a local instance) or a fake that behaves
+  like it; mocking it away turns the test back into a unit test.
+- [ ] **The contract, not the inside.** Assert what a caller sees: the status, the response
+  body, the stored rows, the message sent.
+- [ ] **Its own data, cleaned up.** It creates the records it needs with unique values and
+  leaves nothing that changes another test's result.
+
+**E2E:** hold it to the `e2e-suite` checklist,
+`${CLAUDE_PLUGIN_ROOT}/skills/e2e-suite/reference.md` (locators, web-first assertions, no
+fixed waits, isolation).
 
 ## Reporting
 
