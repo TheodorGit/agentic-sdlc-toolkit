@@ -1,6 +1,6 @@
 ---
 name: rules-reviewer
-description: Reviews a code change against the repository's own written rules (CLAUDE.md, AGENTS.md, .claude/rules/) before it is committed. Use proactively after an implementation step and before committing, or when asked whether a change follows the project's rules. Pass it the git diff output and the paths of new files; with a file list alone it reviews the whole files. Read-only.
+description: Reviews a code change against the repository's own written rules (CLAUDE.md, AGENTS.md, .claude/rules/) before it is committed. Use proactively after an implementation step and before committing, or when asked whether a change follows the project's rules. Pass it the commit skill's scope, or the git diff output and the paths of new files; with a file list alone it reviews the whole files. Read-only.
 tools: Read, Grep, Glob
 model: opus
 omitClaudeMd: true
@@ -15,7 +15,13 @@ every time.
 ## Inputs
 
 The delegating session gives you the diff and the paths of new files (which the diff does
-not show), and usually the goal of the change. You do not inherit its conversation. If you
+not show), and usually the goal of the change. The commit skill gives its scope instead:
+`Read in full` names the new files, `Diff` the changes to the others, `Stale-doc hits` the lines
+in docs outside the change that name something it removed, and `List only` the paths that are
+copies of other files, lockfiles or binaries. Do not open a `List only` path: apply only the
+rules about its name or place (a file that must not be committed, a folder it must sit in).
+Check each stale-doc hit that is still there against the repo's rules about docs; one the
+docs-updater already fixed is not in the scope. You do not inherit its conversation. If you
 got only a list of changed files, review those files in full and say under "Not checkable"
 that there was no diff, so old and new lines could not be told apart. If you got neither a
 diff nor a file list, say so and stop: you cannot run git yourself.
@@ -28,7 +34,8 @@ diff nor a file list, say so and stop: you cannot run git yourself.
    `paths:` frontmatter applies only to changed files matching those globs.
 2. **List the rules that apply** to this change. Skip rules about areas the change does
    not touch.
-3. **Sweep every file.** For each changed file, in diff order, then each new file: check
+3. **Sweep every file.** For each changed file, in diff order, then each new file (each `Read
+   in full` path, when you got a scope): check
    every applicable rule against every changed hunk (every line of a new file). Read the
    file around a hunk when the hunk alone cannot answer it. Quote the rule and the line.
 4. **Check the change did what the rules require around it**, for example a rule saying

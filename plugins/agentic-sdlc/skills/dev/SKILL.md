@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Acts as the team's senior engineer - designs the simplest change that meets the criteria, fits it to the code that is there, tests it and leaves it easy to change, holding the engineering standard in reference.md. Loads the skill for the task - small-change for a small fix, plan-change for anything bigger, spec for a big feature, triage-failures for a failing run, docs-setup for project docs - gives the person the build, qa and commit commands, and fixes the findings of a QA report. Use when asked to build, add, implement or fix something, with a docs/plans/ or docs/spec/ path, or with a qa-results/ report. Never commits.
+description: Acts as the team's senior engineer - designs the simplest change that meets the criteria, fits it to the code that is there, tests it and leaves it easy to change, holding the engineering standard in reference.md. Loads the skill for the task - small-change for a small fix, plan-change for anything bigger, spec for a big feature, triage-failures for a failing run, docs-setup for project docs - gives the person the build and commit commands, runs QA in a separate session, and fixes the findings of a QA report. Use when asked to build, add, implement or fix something, with a docs/plans/ or docs/spec/ path, or with a qa-results/ report. Never commits.
 argument-hint: "[task, plan path or qa-results/ report]"
 model: opus
 allowed-tools: Read, Glob, Grep
@@ -33,7 +33,7 @@ that skill's steps take over; come back here only when it ends.
 | Fix the findings in a `qa-results/<run>/qa.md` | this skill | "Fixing QA findings" below |
 | Group a failing run's failures by cause | `triage-failures` | Load `agentic-sdlc:triage-failures` with the Skill tool, passing the report path |
 | Write the repo's docs from its code (flow docs, architecture) | `docs-setup` | Load `agentic-sdlc:docs-setup` with the Skill tool |
-| Test a built change | `qa` | Do not load it. Give `Next: open a new session and run /agentic-sdlc:qa <plan path>.` and stop: QA needs a session that did not write the change |
+| Test a built change | `qa` | Do not load it: QA needs a session that did not write the change. Run it in a separate session and answer its findings, as step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` says |
 | Commit | `commit` | Do not load it. Give `/agentic-sdlc:commit <one-line summary>` for the person to run and stop |
 | Anything else, or no task | - | Ask what to do, listing the tasks above. Write nothing |
 
@@ -58,14 +58,16 @@ to make the report go quiet.
      the plan and show Gate 1 again. Changing the plan locks code writes until the person
      approves the revised plan, which is the point: the person decides what the change is.
    - A `gap` row: write the test when it can be written now; else say what blocks it.
-3. Run each check in the repo's Commands section on its own and show its output.
+3. Do not run the repo's checks: the next QA run runs the tests, and the commit's verifier
+   runs every check.
 4. Reply with one row per finding: `| F-n or row | kind | fixed or disputed | the change, or the reason |`.
-   End with:
-
-`Next: open a new session and run /agentic-sdlc:qa <plan path>, then run /agentic-sdlc:commit <one-line summary> here.`
+5. When anything was fixed, run QA again in a separate session, as
+   step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` says, and answer its findings
+   the same way. When the newest report has no finding left unanswered, end with
+   `Next: run /agentic-sdlc:commit <one-line summary>.`
 
 ## Always
 
 - Never run `git add`, `git commit` or `git push`: `/agentic-sdlc:commit` is the one path to a
   commit, so every change gets the same docs check, rules review and human approval.
-- Show evidence for every "done": the command and its output.
+- Show evidence for every "done": the command and its output, or the QA report that ran it.

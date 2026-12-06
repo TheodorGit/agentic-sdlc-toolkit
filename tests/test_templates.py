@@ -78,8 +78,8 @@ def test_templates_hand_a_built_change_to_qa():
     assert "/agentic-sdlc:qa" in (TEMPLATES / "CLAUDE.md.template").read_text(encoding="utf-8")
 
 
-def test_claude_template_names_the_gate_1_command_and_the_qa_return():
+def test_claude_template_names_the_gate_1_command_and_the_headless_qa():
     text = " ".join((TEMPLATES / "CLAUDE.md.template").read_text(encoding="utf-8").split())
     assert "`/agentic-sdlc:build-change <plan path>` as its own message" in text
-    assert "`/agentic-sdlc:dev <qa.md path>`" in text
+    assert "runs `/agentic-sdlc:qa <plan path>` itself in a separate headless session" in text
     assert "When `dev` reports" not in text

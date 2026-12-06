@@ -19,6 +19,8 @@ Sources that are not code.claude.com pages:
   https://github.com/google/eng-practices), What to look for in a code review,
   https://google.github.io/eng-practices/review/reviewer/looking-for.html, and Small CLs (above)
   (read 2026-12-05)
+- `git-docs`: git, https://git-scm.com/docs/git-diff, https://git-scm.com/docs/git-hash-object and
+  https://git-scm.com/docs/gitattributes (read 2026-12-06)
 - `pep-8`: PEP 8, Style Guide for Python Code, https://peps.python.org/pep-0008/ (public domain,
   read 2026-12-05)
 - `pep-20`: PEP 20, The Zen of Python, https://peps.python.org/pep-0020/ (public domain, read
@@ -119,6 +121,7 @@ Sources that are not code.claude.com pages:
 | Build each agent, skill and hook from the official docs that apply, cited in its plan's `## Sources` | A component built from memory drifts from what the vendor documents | project rule | `AGENTS.md`, `plan-reviewer` (fetches the cited pages), `tests/test_manifests.py` |
 | Give Claude a pass/fail check and ask for the output as evidence | Proof instead of claims | best-practices | `verifier` |
 | Check changes against the written rules before committing | Rules only matter if checked | best-practices | `rules-reviewer` |
+| Reviewers read in full only what the change authored; copies, lockfiles and binaries are listed, not read; docs outside the change are searched for removed paths and component names, and hits in reference docs are fixed before the commit | An unscoped review read about 110 copied fixtures; a stale line in an untouched doc never shows in a diff | google-eng-practices, sub-agents, git-docs, plugins-reference, project rule | `/agentic-sdlc:commit` (`review_scope.py`, `snapshot.py`), `docs-updater`, `rules-reviewer` |
 | A rule a script can check gets a test, not just a line in `AGENTS.md` | A reviewer agent can miss what a test never misses | project rule | `tests/test_ascii.py` (Plain ASCII), `AGENTS.md` |
 | `/clear` between unrelated tasks; `/compact <focus>` when long | Context quality | best-practices | manual |
 | Headless runs (`claude -p`) set `--max-turns` / `--max-budget-usd` and limit tools | Bounded unattended work | best-practices | manual |
@@ -136,7 +139,7 @@ Sources that are not code.claude.com pages:
 | Explore only the flows a change touches, mapped from the changed files to each flow doc's `## Files`; keep a full sweep on request | A full sweep costs hundreds of turns; most changes touch a few flows | test-impact-analysis, project rule | `/agentic-sdlc:explore` (`explore_check.py --scope`, hook `explore_report_gate`, `tests/test_explore_check.py`) |
 | Run checks that can lock the test account last | A lockout ends the rest of the run | owasp-wstg | `/agentic-sdlc:explore` (H-9) |
 | A role skill holds the general standard and loads the task component the job needs | One entry point per role; each task keeps its own checked steps | project rule | `/agentic-sdlc:qa`, `/agentic-sdlc:dev` |
-| Check a built change in a new session that did not write it | "A second session is also the easiest independent reviewer you can get" | best-practices | `/agentic-sdlc:qa`, `/agentic-sdlc:test-change` |
+| Check a built change in a separate session that did not write it, started headless by the build | "A second session is also the easiest independent reviewer you can get" | best-practices, headless | `/agentic-sdlc:build-change` (starts it with `claude -p`), `/agentic-sdlc:qa`, `/agentic-sdlc:test-change` |
 | Review acceptance criteria for testability and negative scenarios | A criterion nobody can test, or with one meaning missing, cannot be checked | best-practices, established practice | `/agentic-sdlc:test-change` |
 | Analyse product risk and the change's impact; risk sets test depth and order | The higher the risk, the more testing it gets, and the earlier | established practice | `/agentic-sdlc:test-change`, `qa_check.py` |
 | Design tests by technique, and test each criterion beyond its happy path | Defects cluster at boundaries, invalid inputs and error paths | established practice | `qa_check.py` |

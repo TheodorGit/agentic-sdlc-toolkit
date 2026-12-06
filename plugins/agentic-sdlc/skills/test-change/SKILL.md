@@ -47,9 +47,9 @@ not piped. Only these exact forms are pre-approved.
   `AC-n` and `UI-n` are then the items). `git diff HEAD`. Every untracked file from the
   status, in full. `AGENTS.md` and `CLAUDE.md`, for the test command and the test layout. The
   `docs/flows/*.md` whose `## Files` list a changed file. The testing standard.
-- **Who wrote it.** If this session wrote or edited the change, say so and stop: give
-  `Next: open a new session and run /agentic-sdlc:qa <plan path>.` A tester who wrote the
-  code tests what they meant, not what was asked.
+- **Who wrote it.** If this session wrote or edited the change, say so and stop: QA runs in
+  a separate session, as step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` starts
+  it. A tester who wrote the code tests what they meant, not what was asked.
 
 ## 2. Review the criteria
 

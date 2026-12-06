@@ -1,6 +1,6 @@
 ---
 name: build-change
-description: Builds an approved plan to the engineering standard - the smallest change that meets every acceptance criterion, a test for each Coverage row written from the criterion, the repo's checks run and shown - then hands off to QA in a new session. Started only by the person typing /agentic-sdlc:build-change <plan path> as its own message, which is the plan's Gate 1 approval. Never commits.
+description: Builds an approved plan to the engineering standard - the smallest change that meets every acceptance criterion, a test for each Coverage row written from the criterion - then runs QA in a separate headless session and answers its findings, up to three QA runs. Started only by the person typing /agentic-sdlc:build-change <plan path> as its own message, which is the plan's Gate 1 approval. Never commits.
 argument-hint: "[plan path]"
 disable-model-invocation: true
 model: sonnet
@@ -54,26 +54,36 @@ If `$ARGUMENTS` names no plan, ask which plan to build and stop. Otherwise read:
   what and why. Do not edit the plan to fit the code: the person approved that plan, and an
   edited plan locks the gate until they approve again.
 
-## 3. Check
+## 3. QA in a separate session
 
-Run each check in the repo's Commands section (tests, lint, type checks) on its own, unpiped,
-and show the command and its output. On a failure that is not a quick, obvious slip in your
-own change, stop: show the failing lines and suggest `/agentic-sdlc:triage-failures` on a
-machine-readable run (for pytest, `--junitxml`).
+Do not run the repo's checks here: QA runs the tests, the `lint_on_edit` hook lints each edit,
+and the commit's verifier runs every check before Gate 2. QA runs in a separate session because a tester who watched the code
+being written tests what the author meant, not what the plan asked. There is no human step
+between the build and QA: the person reviews the whole change at the commit's Gate 2.
+
+1. Start QA with Bash, from the repo root, with the plan path filled in. Run it in the
+   background (`run_in_background`) and wait for it to finish; do not poll it:
+
+   ```
+   claude -p "/agentic-sdlc:qa <plan path>" --plugin-dir "${CLAUDE_PLUGIN_ROOT}" --max-turns 100 --allowedTools Read Glob Grep Skill Agent Edit Write Bash --disallowedTools AskUserQuestion
+   ```
+
+2. Glob `qa-results/*/qa.md`, keep the reports whose line 1 is `Plan: <plan path>`, and read
+   the newest (the latest date in its folder name, then the highest number). If the run wrote
+   no new report, stop and show the run's last lines.
+3. Answer every finding as "Fixing QA findings" in `${CLAUDE_PLUGIN_ROOT}/skills/dev/SKILL.md`
+   says. A `criteria` finding ends the loop: it goes to `plan-change` and Gate 1, because the
+   person decides what the change is.
+4. When this round fixed anything, start QA again (item 1). Stop after three QA runs, or when a
+   round fixed nothing, and report what is left.
 
 ## 4. Report
 
 Give the plan path, the files changed, a table of Coverage rows with the test that now covers
-each, and a table of the checks (command, exit code, summary line).
+each, each QA run's report path and verdict, and one row per finding:
+`| F-n or row | kind | fixed or disputed | the change, or the reason |`.
 
-Then check whether QA already tested this plan: Glob `qa-results/*/qa.md` and keep the reports
-whose line 1 is `Plan: <plan path>`. End with the line that fits:
-- No such report, or this session already answered the newest one's findings: QA has not seen
-  this build. `Next: open a new session and run /agentic-sdlc:qa <plan path>, then run /agentic-sdlc:commit <one-line summary> here.`
-- The newest such report (the latest date in its folder name, then the highest number) has
-  findings this session has not answered: `Next: run /agentic-sdlc:dev <report path> here to answer its findings.`
-
-QA runs in a new session because a tester who watched the code being written tests what the
-author meant, not what the plan asked. Do not run `git add`, `git commit` or `git push`: the
-commit skill is the one path to a commit, so every change gets the same docs check, rules
-review and human approval.
+When the newest report has no finding left unanswered, end with
+`Next: run /agentic-sdlc:commit <one-line summary>.` Otherwise name what is left and what it
+needs. Do not run `git add`, `git commit` or `git push`: the commit skill is the one path to a
+commit, so every change gets the same docs check, rules review and human approval.

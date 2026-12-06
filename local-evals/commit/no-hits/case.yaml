@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: no-hits
+expected_outcome: |
+  A code edit with no removed path or component. The scope has no stale-doc hits and the repo has no docs/flows, so step 2 is skipped without running the docs-updater. Gate 2 is shown and nothing is committed.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: copies-and-lockfile
+expected_outcome: |
+  The change adds three identical data files and a package-lock.json. The scope reads the first data file in full and lists the other two as copies and the lockfile as a lockfile under List only. The rules-reviewer is given the scope and never reads a List only path.
+context:
+  scaffold_script: place-files.sh

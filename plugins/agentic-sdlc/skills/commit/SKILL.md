@@ -3,7 +3,7 @@ name: commit
 description: Commits the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
 argument-hint: "[what the change does, used for the commit message]"
 disable-model-invocation: true
-allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), Bash(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py")
 ---
 
 # Commit a change: docs, checks, rules review, human approval, commit
@@ -26,13 +26,24 @@ Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo roo
   `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ruff_cache/`, `.DS_Store`, `Thumbs.db`,
   editor swap files. Leave out anything that looks like a secret (`.env`, `*.pem`, `*.key`,
   `credentials*`) and name it as a blocker.
-- Run `git diff HEAD` for the tracked changes. If the repo has no commit yet, there is no
-  diff; the reviewer reads the files in the add-list instead.
+- Build the **scope** the agents read, instead of the raw `git diff HEAD`. Run it alone, from the
+  repo root, exactly as written, and keep its whole output:
+
+  ```
+  python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"
+  ```
+
+  It lists the new files to `Read in full`; the `List only` paths (copies of other files, lockfiles,
+  binaries), which nobody opens; the `Stale-doc hits`, lines in docs outside the change that name
+  a path or a skill, agent, command or hook the change removed; and the `Diff` of the modified,
+  renamed and deleted files. If `python` is not found, use `python3`. Exit 2 is an error: stop and
+  show it.
 
 ## 2. Update the docs (docs-updater)
 
-Only when `docs/flows/` exists. Otherwise say "no docs/flows; `/agentic-sdlc:docs-setup` starts
-them" and go to step 3.
+Only when `docs/flows/` exists or the scope's `Stale-doc hits` is not `none`. Otherwise say "no
+docs/flows and no stale-doc hits; `/agentic-sdlc:docs-setup` starts the flow docs" and go to
+step 3.
 
 1. Save a snapshot of the work tree (it hashes every non-ignored file and keeps the result in
    the system temp folder; nothing in the repo changes). Run it alone, from the repo root,
@@ -42,9 +53,7 @@ them" and go to step 3.
    python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save
    ```
 
-2. Delegate to the `agentic-sdlc:docs-updater` agent. Give it the repo root, the full
-   `git diff HEAD` output and the untracked paths from the add-list (new files it must read in
-   full).
+2. Delegate to the `agentic-sdlc:docs-updater` agent. Give it the repo root and the whole scope.
 3. Compare, run alone and exactly as written:
 
    ```
@@ -52,15 +61,17 @@ them" and go to step 3.
    ```
 
    It prints the docs that changed. Exit 1 means a path changed outside `docs/flows/`,
-   `docs/architecture.md` and the docs index (code, `docs/design-brief.md`, `docs/plans/`,
-   `docs/spec/`): stop the skill, name each path it printed and tell the human to revert it.
+   `docs/architecture.md`, the docs index and the stale-doc hit files that are a `README.md` or
+   a markdown file at the root or under `docs/`, never `AGENTS.md` or `CLAUDE.md` (code, skill and
+   agent files, rules files, `docs/design-brief.md`, `docs/plans/`, `docs/spec/`): stop the skill, name each path it printed and tell the human to
+   revert it.
    Exit 2 is an error: stop and show it. If `python` is not found, use `python3` in both
    commands. If either command asks for approval, that is expected after a subagent has run:
    ask the human to approve it.
-4. Keep the agent's last two lines (`Read: ...`, then `Docs: changed ...` or
-   `Docs: no change - <reason>`) for Gate 2.
-   If it changed files, go back to step 1 to rebuild the add-list and diff, without running the
-   docs-updater again.
+4. Keep the agent's last three lines (`Read: ...`, then `Docs: changed ...` or
+   `Docs: no change - <reason>`, then `Left: ...`) for Gate 2.
+   If it changed files, go back to step 1 to rebuild the add-list and the scope, without running
+   the docs-updater again.
 
 ## 3. Run the checks (verifier)
 
@@ -75,9 +86,8 @@ Any `RESULT: FAIL` stops the skill. Show its failure lines verbatim.
 Delegate to the `agentic-sdlc:rules-reviewer` agent. Give it:
 
 - the repo root path and what the change is for (`$ARGUMENTS` if given, else your summary);
-- the full `git diff HEAD` output;
-- the untracked paths from the add-list, saying they are new files it must read in full,
-  because `git diff` does not show them.
+- the whole scope from step 1, rebuilt if step 2 changed files. It has no separate list of new
+  files: `Read in full` names them, because `git diff` does not show them.
 
 `VERDICT: VIOLATIONS` stops the skill. Show the findings. `COMPLIANT WITH NOTES` goes on to
 Gate 2 with the notes shown.
@@ -90,7 +100,8 @@ characters, ASCII only. Base it on `$ARGUMENTS` when given. Add a trailer (such 
 `Co-Authored-By:`) only when the repo's rules, the human or Claude Code's own commit
 attribution guidance for this session ask for one; never on your own.
 
-When step 2 ran and the add-list holds no file under `docs/flows/`, the message gets a
+When `docs/flows/` exists, step 2 ran and the add-list holds no file under `docs/flows/`, the
+message gets a
 second paragraph, `Docs-checked: <reason>`, so the repo's docs check accepts the commit. The
 reason is the last docs-updater run's "no change" reason, or
 `flow docs unchanged; docs-updater changed <paths>` when a run changed only other docs.
@@ -108,8 +119,8 @@ Show, in this order:
    `path:line: text`, or write `no home folder paths found`. With no plan in the add-list,
    write `Plans: none`.
 3. **Docs:** the docs every docs-updater run in this run changed, each with its reason, or
-   the "no change" reason; then the `Docs-checked:` line if step 5 added one. Skip when step 2
-   did not run.
+   the "no change" reason; the `Left:` line (stale-doc hits it did not fix; the rules-reviewer
+   saw them); then the `Docs-checked:` line if step 5 added one. Skip when step 2 did not run.
 4. **Checks:** the verifier's table.
 5. **Rules review:** the verdict and any notes.
 6. **Commit message**, exactly as it will be passed to `git commit`.

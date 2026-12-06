@@ -91,6 +91,8 @@ project rule (reference docs change with the code).
 
 ## 8. Evidence
 
+- For a planned change the author does not run the checks: the QA session runs the tests, and
+  the commit's verifier runs every check.
 - Run each check in the repo's Commands section (tests, lint, type checks), one command at a
   time, not piped, and show the command and its output.
 - "Done" is a claim the output supports, not a feeling. A failing check is reported with its

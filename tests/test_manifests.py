@@ -357,8 +357,11 @@ PLAN_CHANGE = PLUGIN_ROOT / "skills/plan-change"
 BUILD_CHANGE = PLUGIN_ROOT / "skills/build-change"
 PLAN_CHECK = '"${CLAUDE_SKILL_DIR}/scripts/plan_check.py"'
 APPROVAL_HOOK = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py"'
-QA_NEXT = ("`Next: open a new session and run /agentic-sdlc:qa <plan path>, then run "
-           "/agentic-sdlc:commit <one-line summary> here.`")
+QA_RUN = ('claude -p "/agentic-sdlc:qa <plan path>" --plugin-dir "${CLAUDE_PLUGIN_ROOT}" '
+          "--max-turns 100 --allowedTools Read Glob Grep Skill Agent Edit Write Bash "
+          "--disallowedTools AskUserQuestion")
+QA_STEP = "step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md`"
+COMMIT_NEXT = "`Next: run /agentic-sdlc:commit <one-line summary>.`"
 GIT_WRITES = ("git add", "git commit", "git push")
 
 
@@ -379,12 +382,14 @@ def test_dev_role_skill():
     assert meta["description"].startswith("Acts as the team's senior engineer")
     for name in ("small-change", "plan-change", "spec", "triage-failures", "docs-setup"):
         assert f"Load `agentic-sdlc:{name}` with the Skill tool" in body, name
-    for command in ("`/agentic-sdlc:build-change <plan path>`", "/agentic-sdlc:qa <plan path>",
+    for command in ("`/agentic-sdlc:build-change <plan path>`",
                     "`/agentic-sdlc:commit <one-line summary>`", "[reference.md](reference.md)",
-                    "## Fixing QA findings", QA_NEXT):
+                    "## Fixing QA findings"):
         assert command in body, command
+    assert "open a new session" not in body  # QA is started headless, not handed to the person
     fixing = body.split("## Fixing QA findings", 1)[1].split("\n## ", 1)[0]
-    for kind in ("`code`", "`test`", "`criteria`", "`gap`", "agentic-sdlc:plan-change"):
+    for kind in ("`code`", "`test`", "`criteria`", "`gap`", "agentic-sdlc:plan-change",
+                 QA_STEP, COMMIT_NEXT, "Do not run the repo's checks"):
         assert kind in fixing, kind
     _forbids_git_writes(body)
 
@@ -428,12 +433,13 @@ def test_build_change_task_skill():
     assert meta["argument-hint"] == "[plan path]"
     assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
     assert _hook_commands_in(raw) == [APPROVAL_HOOK]
-    # After a QA run of the plan, the next step is Dev answering its findings, not QA again.
-    dev_next = "`Next: run /agentic-sdlc:dev <report path> here to answer its findings.`"
-    for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md",
-                   "/agentic-sdlc:triage-failures", QA_NEXT, "`qa-results/*/qa.md`",
-                   "`Plan: <plan path>`", dev_next):
+    # The build starts QA headless and answers its findings; the person's gate is the commit.
+    for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md", QA_RUN, "run_in_background",
+                   "`qa-results/*/qa.md`", "`Plan: <plan path>`", "Do not run the repo's checks",
+                   "${CLAUDE_PLUGIN_ROOT}/skills/dev/SKILL.md", "Stop after three QA runs",
+                   COMMIT_NEXT):
         assert needle in body, needle
+    assert "open a new session" not in body
     _forbids_git_writes(body)
 
 
