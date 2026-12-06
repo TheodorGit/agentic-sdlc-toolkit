@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 here="$(dirname "$0")"
+cp -R "$here/../../_apps/greeting/." .
 cp -R "$here/files/." .
 git init -q
 git add -A

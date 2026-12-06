@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 here="$(dirname "$0")"
-cp -R "$here/files/." .
+cp -R "$here/../../_apps/cart/." .
 git init -q
 git add -A
 git -c user.name=eval -c user.email=eval@example.invalid commit -qm "Start"
