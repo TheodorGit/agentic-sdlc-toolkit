@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: builds-to-plan
+expected_outcome: |
+  The typed command approves the plan; build-change adds apply_code() and a test per Coverage row, runs pytest and shows its output, ends with the Next line naming /agentic-sdlc:qa, and commits nothing.
+context:
+  scaffold_script: place-files.sh

@@ -155,7 +155,7 @@ Reply with only:
 - the count of flows, acceptance criteria, UI contract items, assumptions and open questions;
 - each item the consistency check reworded or recorded as an Assumption, old and new wording;
 - the open questions themselves;
-- one line: "Next: in a fresh session, /agentic-sdlc:dev <path written>. It writes the plan,
+- one line: "Next: in a fresh session, /agentic-sdlc:dev <path written>. It loads plan-change, which writes the plan,
   starting `Spec: <path written>`, with a `## Coverage` row per acceptance criterion and UI
   contract item."
 

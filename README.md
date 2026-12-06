@@ -21,7 +21,9 @@ writes down.
 | `agentic-sdlc:docs-updater` | agent | Updates the flow docs, architecture and docs index to match a change; run by `commit`, edits nothing else |
 | `/agentic-sdlc:docs-setup` | skill + script | Writes flow docs, architecture and an index from the code and installs `docs_check.py`, a git `commit-msg` check that keeps flow docs changing with the code |
 | `/agentic-sdlc:commit` | skill | Updates the docs, runs the checks and the rules review, then commits only after a human approves the files and message; never pushes, and says to run `/security-review` before the push |
-| `/agentic-sdlc:dev` | skill + script | Takes a change bigger than a small change from request to a built, tested change: interviews when vague, writes a plan with acceptance criteria and a Coverage table (`plan_check.py`), gets it reviewed by `plan-reviewer`, waits for approval (Gate 1), builds with tests, hands off to `commit`; never commits |
+| `/agentic-sdlc:dev` | skill | The senior engineer: brings the engineering standard (`skills/dev/reference.md`) and loads the skill for the task, `small-change`, `plan-change` or `spec`; gives the build, qa and commit commands; fixes the findings of a QA report; never commits |
+| `/agentic-sdlc:plan-change` | skill + script | Interviews when vague, writes a plan with acceptance criteria and a Coverage table (`plan_check.py`), gets it reviewed by `plan-reviewer`, and stops at Gate 1; writes nothing outside `docs/plans/` until approved |
+| `/agentic-sdlc:build-change` | skill | Typed by the person, it is the Gate 1 approval: builds the plan to the engineering standard with a test per Coverage row, runs the local checks, hands off to `qa`, or to `dev` when a QA report of the plan is still unanswered; never commits |
 | `/agentic-sdlc:small-change` | skill + script | Makes a small fix without spec or plan: estimates it against size limits before editing and measures it after, splits anything bigger, runs the local checks and hands off to `commit`; never commits |
 | `/agentic-sdlc:triage-failures` | skill + script | Groups a test run's failures by root cause into a short report with screenshots and optional defect drafts |
 | `/agentic-sdlc:explore` | skill + script | Explores a running web app in a headless browser, one charter per flow the current change touches (every flow with `--all`), and reports confirmed bugs with steps, expected vs actual and screenshots; human-triggered |
@@ -34,6 +36,7 @@ writes down.
 | `explore_report_gate` | PreToolUse hook | Holds explore's report until the run's charter files pass `explore_check.py`; blocks hand-written writes to its `check.log` and `scope.json` |
 | `qa_write_scope` | PreToolUse hook (skill-scoped) | In a QA session, allows Write, Edit and NotebookEdit only on test files, `qa-results/`, `explore-results/`, the temp folder and the scratchpad |
 | `qa_report_gate` | PreToolUse hook (skill-scoped) | Holds `qa-results/<run>/qa.md` until `qa_check.py` passes on it |
+| `plan_approval` | UserPromptExpansion hook + PreToolUse hook (skill-scoped) | Gate 1: records the plan when the person types `/agentic-sdlc:build-change <plan>` and it passes `plan_check.py`; until then, and again after the plan is edited, blocks writes in the repo outside `docs/plans/` |
 | `lint_on_edit` | PostToolUse hook | Runs ruff on each edited `.py` file and feeds findings back in the same turn |
 | `team_gate` | TaskCompleted hook | Opt-in agent-team gate: no task completes without named verification evidence |
 

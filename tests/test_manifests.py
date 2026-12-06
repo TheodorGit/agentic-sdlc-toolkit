@@ -144,7 +144,8 @@ def test_model_per_job():
         "plan-reviewer": "opus", "rules-reviewer": "opus", "verifier": "sonnet",
         "docs-updater": "sonnet"}
     assert all(models[name] == "opus" for name in ("dev", "spec", "small-change", "explore", "qa",
-                                                   "test-change"))
+                                                   "test-change", "plan-change"))
+    assert models["build-change"] == "sonnet"  # it executes a plan already approved
 
 
 def test_skill_script_commands_are_allowed_in_both_shells():
@@ -168,7 +169,7 @@ def test_audit_skill_only_runs_its_own_script_and_never_edits():
 
 def test_spec_and_plan_reviewer_use_the_same_labels():
     # The spec skill tells the plan what to write; plan-reviewer checks for the same strings.
-    files = ["skills/spec/SKILL.md", "skills/dev/SKILL.md", "agents/plan-reviewer.md",
+    files = ["skills/spec/SKILL.md", "skills/plan-change/SKILL.md", "agents/plan-reviewer.md",
              "templates/CLAUDE.md.template"]
     texts = {f: (PLUGIN_ROOT / f).read_text(encoding="utf-8") for f in files}
     labels = ("Spec:", "## Coverage", "UI contract", "Acceptance criteria", "AC-1", "UI-1")
@@ -352,23 +353,99 @@ def test_explore_scopes_to_the_change_unless_all():
 
 
 DEV = PLUGIN_ROOT / "skills/dev"
+PLAN_CHANGE = PLUGIN_ROOT / "skills/plan-change"
+BUILD_CHANGE = PLUGIN_ROOT / "skills/build-change"
 PLAN_CHECK = '"${CLAUDE_SKILL_DIR}/scripts/plan_check.py"'
+APPROVAL_HOOK = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py"'
+QA_NEXT = ("`Next: open a new session and run /agentic-sdlc:qa <plan path>, then run "
+           "/agentic-sdlc:commit <one-line summary> here.`")
+GIT_WRITES = ("git add", "git commit", "git push")
 
 
-def test_dev_plans_reviews_and_never_commits():
-    text = (DEV / "SKILL.md").read_text(encoding="utf-8")
-    meta = audit.parse_frontmatter(text)
+def _forbids_git_writes(body):
+    # Each git write is named only in a line that forbids it.
+    for command in GIT_WRITES:
+        lines = [line for line in body.splitlines() if command in line]
+        assert lines and all(re.search(r"\b(not|never)\b", line, re.I) for line in lines), command
+
+
+def test_dev_role_skill():
+    meta, raw, body = _frontmatter(DEV / "SKILL.md")
+    assert meta["name"] == "dev" and meta["model"] == "opus"
     assert "disable-model-invocation" not in meta  # Claude may start it: it never commits
-    assert meta.get("model") == "opus"  # it plans before it builds
+    assert "hooks" not in raw
+    assert meta["argument-hint"] == "[task, plan path or qa-results/ report]"
+    assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
+    assert meta["description"].startswith("Acts as the team's senior engineer")
+    for name in ("small-change", "plan-change", "spec", "triage-failures", "docs-setup"):
+        assert f"Load `agentic-sdlc:{name}` with the Skill tool" in body, name
+    for command in ("`/agentic-sdlc:build-change <plan path>`", "/agentic-sdlc:qa <plan path>",
+                    "`/agentic-sdlc:commit <one-line summary>`", "[reference.md](reference.md)",
+                    "## Fixing QA findings", QA_NEXT):
+        assert command in body, command
+    fixing = body.split("## Fixing QA findings", 1)[1].split("\n## ", 1)[0]
+    for kind in ("`code`", "`test`", "`criteria`", "`gap`", "agentic-sdlc:plan-change"):
+        assert kind in fixing, kind
+    _forbids_git_writes(body)
+
+
+def test_dev_reference_is_the_engineering_standard():
+    text = (DEV / "reference.md").read_text(encoding="utf-8")
+    titles = [re.sub(r"^\d+\.\s*", "", t.split("\n", 1)[0].strip().lower())
+              for t in text.split("\n## ")[1:]]
+    for name in ("understand", "design", "fit the code", "write it to be read", "errors",
+                 "tests", "scope", "evidence", "answering a review"):
+        assert [t for t in titles if t.startswith(name)], f"{name}: missing"
+    assert len(text.splitlines()) < 200
+    # CC-BY requires attribution; the owner's rule allows no book or all-rights-reserved text.
+    assert "CC-BY 3.0" in text and "https://github.com/google/eng-practices" in text
+    for banned in ("martinfowler", "12factor", "Software Engineering at Google"):
+        assert banned not in text, banned
+
+
+def test_plan_change_task_skill():
+    meta, raw, body = _frontmatter(PLAN_CHANGE / "SKILL.md")
+    assert meta["name"] == "plan-change" and meta["model"] == "opus"
+    assert "disable-model-invocation" not in meta  # dev loads it with the Skill tool
+    assert meta["argument-hint"] == "[what to build, or a docs/spec/ path]"
     allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
     assert allowed == {"Read", "Glob", "Grep"} | {
         f"{tool}({python} {PLAN_CHECK} *)" for tool in ("Bash", "PowerShell")
         for python in ("python", "python3")}
-    body = text.split("---", 2)[2]
-    for needle in ("agentic-sdlc:plan-reviewer", "/agentic-sdlc:commit", "/agentic-sdlc:spec",
-                   "/agentic-sdlc:small-change", "/agentic-sdlc:qa",
-                   f"python {PLAN_CHECK} <plan path>"):
+    assert _hook_commands_in(raw) == [APPROVAL_HOOK]
+    approval = ("`Approve by typing, as its own message: /agentic-sdlc:build-change <plan path>. "
+                "To change the plan, say what to change.`")
+    for needle in ("agentic-sdlc:plan-reviewer", f"python {PLAN_CHECK} <plan path>", approval,
+                   "AskUserQuestion", "Do not use plan mode", "end the turn"):
         assert needle in body, needle
+    _forbids_git_writes(body)
+
+
+def test_build_change_task_skill():
+    meta, raw, body = _frontmatter(BUILD_CHANGE / "SKILL.md")
+    assert meta["name"] == "build-change" and meta["model"] == "sonnet"
+    assert str(meta["disable-model-invocation"]).lower() == "true"  # typing it is the approval
+    assert meta["argument-hint"] == "[plan path]"
+    assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
+    assert _hook_commands_in(raw) == [APPROVAL_HOOK]
+    # After a QA run of the plan, the next step is Dev answering its findings, not QA again.
+    dev_next = "`Next: run /agentic-sdlc:dev <report path> here to answer its findings.`"
+    for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md",
+                   "/agentic-sdlc:triage-failures", QA_NEXT, "`qa-results/*/qa.md`",
+                   "`Plan: <plan path>`", dev_next):
+        assert needle in body, needle
+    _forbids_git_writes(body)
+
+
+def test_plan_approval_is_wired():
+    hooks = json.loads((PLUGIN_ROOT / "hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]
+    [entry] = hooks["UserPromptExpansion"]
+    assert entry["matcher"] == "agentic-sdlc:build-change"
+    [hook] = entry["hooks"]
+    assert hook["command"] == APPROVAL_HOOK and hook["timeout"] == 30
+    assert "plan_approval" not in json.dumps(hooks.get("PreToolUse", []))  # skill-scoped only
+    assert (PLAN_CHANGE / "scripts/plan_check.py").is_file()  # the hook's one dependency
+    assert not (DEV / "scripts").exists()
 
 
 SMALL = PLUGIN_ROOT / "skills/small-change"
@@ -496,6 +573,8 @@ def test_test_change_task_skill():
                                   for cmd in git)}
     assert _hook_commands_in(raw) == [SCOPE_HOOK, GATE_HOOK]
     assert "${CLAUDE_PLUGIN_ROOT}/skills/qa/reference.md" in body
+    assert ("`Next, in the Dev session: /agentic-sdlc:dev <qa.md path>, then "
+            "/agentic-sdlc:commit.`") in body
 
 
 def test_qa_hooks_run_only_where_a_qa_skill_ran():

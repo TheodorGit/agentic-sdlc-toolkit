@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 NAME = "qa_check.py"
-PLAN_CHECK = Path(__file__).resolve().parents[2] / "dev" / "scripts" / "plan_check.py"
+PLAN_CHECK = Path(__file__).resolve().parents[2] / "plan-change" / "scripts" / "plan_check.py"
 PLAN = re.compile(r"^Plan:\s*`?([^\s`]+)`?\s*$")
 VERDICT = re.compile(r"^Verdict:\s*(.*?)\s*$")
 RISK = re.compile(r"^\s*-\s+(R-\d+)\s+\((high|medium|low)\):\s*\S")

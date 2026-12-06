@@ -308,6 +308,70 @@ usage error.
 | 10 | as 7; script exit 1 with no non-blank stdout line, or any other exit code | 0 | note naming the exit code |
 | 11 | any unexpected error in the hook | 0 | note |
 
+## `plan_approval.py` (UserPromptExpansion in `hooks.json`; PreToolUse, matcher `Write|Edit|NotebookEdit`, registered in `plan-change` and `build-change`)
+
+Gate 1: nothing in the repo outside `docs/plans/` is written until the person approves the plan
+by typing `/agentic-sdlc:build-change <plan path>` as its own message. One script, two
+registrations:
+- **`UserPromptExpansion`**, in `hooks.json`, matcher `agentic-sdlc:build-change`. It fires
+  only when a person types the command, not when Claude calls the Skill tool. It sits in
+  `hooks.json` because a skill's frontmatter hooks start only after the skill loads, so they
+  cannot see the command that loads it.
+- **`PreToolUse`**, in the frontmatter `hooks` of `plan-change` and `build-change`, so it runs
+  only in a session where one of them ran, until `/clear` or `/resume`. When both ran, it may
+  run twice per write (skill copies are not deduplicated); it gives the same answer.
+
+**Input fields used:** `hook_event_name`, `session_id`, `cwd`; for the expansion
+`command_name` and `command_args`; for the gate `tool_name` and `tool_input.file_path` (or
+`notebook_path`). Root and path handling as in `qa_write_scope.py`, plus: a relative path is
+resolved against the root.
+
+**Record:** `<tempfile.gettempdir()>/agentic-sdlc-plan-approvals/<session_id>.json`, holding
+`plan` (repo-relative), `sha256` (of the plan with `\r\n` turned into `\n`) and `approved_at`.
+The folder does not depend on `CLAUDE_PLUGIN_DATA`, which the docs do not promise to a skill
+hook. It is written to a `.tmp` file and renamed into place. A `session_id` outside
+`[A-Za-z0-9_-]` is never used in a file name.
+
+**Expansion**, the first line that matches:
+
+| # | Input | Exit | Output |
+|---|---|---|---|
+| 1 | stdin not JSON, or not an object | 0 | stderr `plan_approval.py: <why>` |
+| 2 | `command_name` is not `agentic-sdlc:build-change` or `build-change` | 0 | nothing |
+| 3 | no root known, or no usable `session_id` | 0 | stderr note; no record |
+| 4 | `command_args` is not one word (quotes and backticks stripped) | 2 | stderr: type the command as its own message, with exactly one plan path |
+| 5 | the path is not a file under the root's `docs/plans/` | 2 | stderr: not a file under docs/plans/ of this repo |
+| 6 | `plan_check.py <plan>` (from `skills/plan-change/scripts/`, cwd the root, 20 s) exits non-zero, cannot start or times out | 2 | stderr: the problem, then at most 40 of the script's lines |
+| 7 | the check passes | 0 | record written; stdout `plan_approval.py: approved <plan> for this session; ...` (added to Claude's context) |
+| 8 | any unexpected error in the hook | 0 | stderr note |
+
+Exit 2 blocks the command, and the person sees the reason. A failed approval never writes a
+record.
+
+**Gate**, the first line that matches:
+
+| # | Input | Exit | stderr says |
+|---|---|---|---|
+| 1 | stdin not JSON, or not an object | 0 | `plan_approval.py: <why>` |
+| 2 | `tool_name` is none of the three | 0 | nothing |
+| 3 | `tool_input` is not an object, has no path, no root is known, or no usable `session_id` | 0 | `plan_approval.py:` note |
+| 4 | the path is outside the root and under the record folder | 2 | the plan approvals folder is written only by plan_approval.py |
+| 5 | the path is outside the root otherwise | 0 | nothing |
+| 6 | the path is under the root's `docs/plans/` | 0 | nothing |
+| 7 | no readable record for this session | 2 | no plan approved in this session: finish /agentic-sdlc:plan-change and ask the person to type the command as its own message |
+| 8 | the recorded plan file is gone | 2 | the approved plan is gone |
+| 9 | the plan's hash differs from the record | 2 | `<plan>` changed after it was approved: show the change at Gate 1 and ask the person to type the command again |
+| 10 | the hash matches | 0 | nothing |
+| 11 | any unexpected error in the hook | 0 | note |
+
+Known edges. The command typed inside a longer message does not expand; Claude may then load
+`build-change` through the Skill tool, no record is made, and every write is denied (rows 7).
+A scheduled task or `/loop` that types the command may approve. Shell commands that write files
+are not seen, before approval or into the record folder. Once `plan-change` has run, a later
+small change in the same session is held until a plan is approved; `/clear` removes the gate.
+Records stay in the temp folder until the OS cleans it; a record removed mid-build denies
+writes until the person types the command again.
+
 ## `docs_check.py` (git `commit-msg` hook, no Claude)
 
 Lives at `plugins/agentic-sdlc/skills/docs-setup/scripts/docs_check.py`. The docs-setup skill copies

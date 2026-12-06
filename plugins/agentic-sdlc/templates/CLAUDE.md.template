@@ -1,14 +1,17 @@
 @AGENTS.md
 
 ## Claude Code specifics
-- A change bigger than a small change goes through `/agentic-sdlc:dev`: a plan in `docs/plans/`
-  with `## Acceptance criteria` (`AC-1`, ...), a `## UI contract` (`UI-1`, ...) for UI work and a
-  `## Coverage` table with one row per item, reviewed by `agentic-sdlc:plan-reviewer` and
-  approved before the build. A big feature (a new user flow, or more than one plan) gets
+- A change bigger than a small change goes through `/agentic-sdlc:dev`, which loads
+  `plan-change`: a plan in `docs/plans/` with `## Acceptance criteria` (`AC-1`, ...), a
+  `## UI contract` (`UI-1`, ...) for UI work and a `## Coverage` table with one row per item,
+  reviewed by `agentic-sdlc:plan-reviewer`. The person approves it by typing
+  `/agentic-sdlc:build-change <plan path>` as its own message; a hook holds every write outside
+  `docs/plans/` until then. A big feature (a new user flow, or more than one plan) gets
   `/agentic-sdlc:spec` first; each plan built from it starts with `Spec: docs/spec/<file>.md`
   and covers the spec's items.
-- When `dev` reports a built change, open a new session and run `/agentic-sdlc:qa <plan path>`
-  before `/agentic-sdlc:commit`.
+- When `build-change` reports a built change, open a new session and run
+  `/agentic-sdlc:qa <plan path>` before `/agentic-sdlc:commit`; bring its report back with
+  `/agentic-sdlc:dev <qa.md path>`.
 - Plans live in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is
   committed with the change it describes and uses repo-relative paths, never a home folder path.
 - When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:commit`. Only a

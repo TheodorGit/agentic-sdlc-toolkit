@@ -35,6 +35,18 @@
         ]
       }
     ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "agentic-sdlc:build-change",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "TaskCompleted": [
       {
         "hooks": [

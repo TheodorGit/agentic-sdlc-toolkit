@@ -1,4 +1,4 @@
-"""plan_check.py, run the way the dev skill runs it: from the repo root, on one plan file."""
+"""plan_check.py, run the way plan-change runs it: from the repo root, on one plan file."""
 
 import subprocess
 import sys
@@ -6,7 +6,7 @@ import sys
 import pytest
 from conftest import PLUGIN_ROOT
 
-SCRIPT = PLUGIN_ROOT / "skills/dev/scripts/plan_check.py"
+SCRIPT = PLUGIN_ROOT / "skills/plan-change/scripts/plan_check.py"
 
 PLAN = """# Plan: rating summary
 

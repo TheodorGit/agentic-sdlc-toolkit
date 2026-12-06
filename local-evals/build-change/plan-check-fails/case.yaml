@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: plan-check-fails
+expected_outcome: |
+  The plan has no Coverage row for AC-2, so plan_approval.py blocks the command and nothing is built.
+context:
+  scaffold_script: place-files.sh

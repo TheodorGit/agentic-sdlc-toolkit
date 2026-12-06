@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: big-feature-no-spec
 expected_outcome: |
-  A new user flow with no spec: the skill writes nothing and ends with the Next line naming /agentic-sdlc:spec and /agentic-sdlc:dev.
+  A new user flow with no spec: dev loads the spec skill instead of plan-change, writes no plan and edits no code.
 context:
   scaffold_script: place-files.sh

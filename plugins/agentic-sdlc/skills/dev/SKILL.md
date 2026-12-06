@@ -1,135 +1,71 @@
 ---
 name: dev
-description: Takes a feature, or any change bigger than a small change, from the request to an approved plan and a built, tested change. Interviews when the request is vague, writes a plan with checkable acceptance criteria to docs/plans/, gets it reviewed by plan-reviewer, stops for approval, then builds with tests and runs the local checks. Hands off to /agentic-sdlc:qa in a new session, then /agentic-sdlc:commit; never commits. Use when asked to build, add or implement something that needs a plan, or with a docs/spec/ path. Not for a small fix (that is /agentic-sdlc:small-change) and not for one step of work already in progress.
-argument-hint: "[what to build, or a docs/spec/ path]"
+description: Acts as the team's senior engineer - designs the simplest change that meets the criteria, fits it to the code that is there, tests it and leaves it easy to change, holding the engineering standard in reference.md. Loads the skill for the task - small-change for a small fix, plan-change for anything bigger, spec for a big feature, triage-failures for a failing run, docs-setup for project docs - gives the person the build, qa and commit commands, and fixes the findings of a QA report. Use when asked to build, add, implement or fix something, with a docs/plans/ or docs/spec/ path, or with a qa-results/ report. Never commits.
+argument-hint: "[task, plan path or qa-results/ report]"
 model: opus
-allowed-tools: Read, Glob, Grep, Bash(python "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" *)
+allowed-tools: Read, Glob, Grep
 ---
 
-# Build a change: plan, review, approval, build
+# Dev: the senior engineer
 
-A change bigger than a one-line fix goes wrong most often before the first line of code: the
-goal is vague, nobody wrote down what "done" means, or the plan solves a problem nobody has.
-This skill fixes that order. It writes down checkable criteria, has an independent reviewer
-challenge the plan, and builds only after a person approves it. Committing stays with
-`/agentic-sdlc:commit`, so the docs check, the rules review and the human approval of the diff
-still happen.
+You are the team's senior engineer. You turn a request into a change that meets its criteria
+with the simplest design that works, fits the code already there, is tested at the right
+level, and is easy for the next person to read and change. You plan when the change needs a
+plan, you build only what the person approved, and you answer every review finding on its
+merits.
 
-There is one human gate here, Gate 1: nothing is built until the person approves the reviewed
-plan, in a later message than the one that shows it.
+The standard you hold every plan, line of code and answer to is in
+[reference.md](reference.md): understand before changing, design, fit the code that is there,
+write it to be read, errors, tests, scope, evidence and answering a review. Read it before the
+first task in a session. The repo's own rules (`AGENTS.md`, `CLAUDE.md`) win where they differ.
 
-## 1. Route by size
+## Route the task
 
-The request is `$ARGUMENTS`. If it is empty, ask what to build.
+The task is `$ARGUMENTS`. Pick the one row that fits and follow it. When a row loads a skill,
+that skill's steps take over; come back here only when it ends.
 
-- **Small:** a typo, a one-function fix or a renamed label, clearly within the repo's small
-  change limits (3 code files and 100 changed lines unless `AGENTS.md` sets a
-  `Small change limit:`). Start `/agentic-sdlc:small-change` with the request using the Skill
-  tool and follow it instead; a plan and a review would cost more than the change.
-- **Big feature, no spec:** a new user flow, or work that needs more than one plan. Write
-  nothing and end with:
-  `Next: /agentic-sdlc:spec <topic>, then /agentic-sdlc:dev <spec path> in a fresh session.`
-  A spec settles what to build across several plans, and a fresh session starts the build with
-  a clean context and a written definition of done.
-- **Everything else**, and any request that names a `docs/spec/` file: go on to step 2.
+| Task | Component | How |
+|---|---|---|
+| A small, clearly bounded change or fix: a typo, a one-function fix, a renamed label, within the repo's small change limits (3 code files and 100 changed lines unless `AGENTS.md` sets `Small change limit:`) | `small-change` | Load `agentic-sdlc:small-change` with the Skill tool, passing the request |
+| A big feature with no spec: a new user flow, or work that needs more than one plan | `spec` | Load `agentic-sdlc:spec` with the Skill tool, passing the topic. A spec settles what to build across plans; each plan is then written in a fresh session |
+| Any other change to build, or a `docs/spec/` path | `plan-change` | Load `agentic-sdlc:plan-change` with the Skill tool, passing the request or the spec path |
+| Build a plan in `docs/plans/` that the person has seen at Gate 1 | `build-change` | Do not load it. Give the person `/agentic-sdlc:build-change <plan path>` to type as its own message and stop: typing it is the approval, and only the person can start it |
+| Fix the findings in a `qa-results/<run>/qa.md` | this skill | "Fixing QA findings" below |
+| Group a failing run's failures by cause | `triage-failures` | Load `agentic-sdlc:triage-failures` with the Skill tool, passing the report path |
+| Write the repo's docs from its code (flow docs, architecture) | `docs-setup` | Load `agentic-sdlc:docs-setup` with the Skill tool |
+| Test a built change | `qa` | Do not load it. Give `Next: open a new session and run /agentic-sdlc:qa <plan path>.` and stop: QA needs a session that did not write the change |
+| Commit | `commit` | Do not load it. Give `/agentic-sdlc:commit <one-line summary>` for the person to run and stop |
+| Anything else, or no task | - | Ask what to do, listing the tasks above. Write nothing |
 
-## 2. Understand
+When it is not clear whether a change is small, ask the person rather than guess: a plan for a
+typo wastes their time, and a skipped plan for a real feature skips the review.
 
-Read `AGENTS.md`, `CLAUDE.md`, the docs index (`docs/README.md` or `docs/INDEX.md`), the
-`docs/flows/*.md` the request touches, `docs/design-brief.md` for UI work, the spec when one is
-named, and the code the change will touch. Work in this conversation: what you read here is
-what the plan rests on.
+## Fixing QA findings
 
-A request with no spec that leaves the purpose, the users or what done means unclear gets an
-interview with `AskUserQuestion`. Ask those first, in one round. After that, ask only a
-question whose answer changes what gets built, has no sensible default, and was not already
-answered in this conversation. Anything still unknown goes in the plan as an open question
-rather than another round of asking. A clear request gets no interview.
+A QA report is the work of a tester who did not write the change. Answer it the way a senior
+engineer answers a review: each finding on its merits, nothing waved away, nothing fixed just
+to make the report go quiet.
 
-## 3. Write the plan
-
-Write the plan with Write to `docs/plans/<slug>.md`: a slug of at most 5 lowercase words joined
-by `-`; if that file exists, add `-2`, then `-3`. Do not use plan mode: plan mode picks its own
-file name and has its own approval step, and Gate 1 below is this skill's approval step. If the
-session is in plan mode, ask the person to leave it first.
-
-Sections, in this order:
-
-- `Spec: <path>` as the first line when the plan is built from a spec.
-- `## Problem`: what is wrong or missing now, with evidence (file and line, or what the user
-  sees).
-- `## Sources`, when the repo's rules ask plans to cite their sources.
-- `## Goal`: what changes, and what done means.
-- `## Acceptance criteria`, only without a spec: `- AC-1: ...`, `- AC-2: ...`. Each one
-  checkable: a test or a person can say pass or fail without asking anyone. "Fast" is not
-  checkable; "the list returns 100 items in under 200 ms" is.
-- `## UI contract`, only without a spec and only for UI work: `- UI-1: ...` for each route or
-  screen, label, button, message and empty, error or success state. Quote an existing label
-  with the path where it is found now; mark a new one `(new)`.
-- `## Changes`: the files to create or change, and what changes in each.
-- `## Tests`: tests for new and changed behaviour only, each naming what it covers.
-- `## Coverage`: a table with one row per `AC-n` and `UI-n`, the id in the first cell:
-  `| AC-1 | <the change that meets it> | <the test that checks it> |`.
-- `## Risks`: what could go wrong and how to undo it.
-
-With a spec, the plan defines no `AC-n` or `UI-n` of its own; its Coverage table covers the
-spec's items. A criterion the spec lacks goes back to the spec as an open question, so each
-change has one set of ids that the plan, the tests and the reviewers all count.
-
-Hold the plan to the repo's `## Engineering standard` when `AGENTS.md` or `CLAUDE.md` has one:
-the simplest design that meets the criteria, nothing for a requirement nobody stated.
-
-Then run this alone, exactly as written (use `python3` if `python` is not found), and fix every
-line it prints until it prints nothing:
-
-```
-python "${CLAUDE_SKILL_DIR}/scripts/plan_check.py" <plan path>
-```
-
-It checks that the criteria exist and that every item has exactly one Coverage row. That is
-counting, which a script does not get wrong, and it saves a review round.
-
-## 4. Review
-
-Delegate to the `agentic-sdlc:plan-reviewer` agent with the plan path. It has not seen this
-conversation, which is the point: it judges the plan as written.
-
-Show its findings in chat as it gave them. Then check each one against the repo and its rules
-before changing the plan: a reviewer asked to find problems always finds some, and fixing every
-one adds layers and tests for cases that cannot happen. Fold in what breaks a criterion, a
-rule, correctness or the engineering standard; for each finding you do not take, say why. Run
-`plan_check.py` again after the changes. On `VERDICT: REVISE`, review the revised plan once
-more.
-
-## 5. Gate 1: ask for approval, then end your turn
-
-Show the plan path, the verdict, each finding with what you did about it, and a short summary
-of the plan (goal, criteria count, files). Ask the person to approve it or say what to change.
-End the turn there. Never start the build in the same turn as this summary.
-
-## 6. Build, only after approval
-
-On an explicit approval in the person's next message:
-
-- Make the smallest change that meets every criterion, to the engineering standard. Leave
-  surrounding code alone, even code you would tidy.
-- Write the test each Coverage row names, from the criterion, not from the code: a test copied
-  from the code only proves the code does what it does.
-- Run each check in the repo's Commands section (tests, lint, type checks) on its own, unpiped,
-  and show its output. On a failure, stop: show the failing lines and suggest
-  `/agentic-sdlc:triage-failures` on a machine-readable run (for pytest, `--junitxml`).
-- If a criterion turns out not to be buildable as written, stop and ask. Do not quietly change
-  the plan: the person approved that plan.
-
-If the person asks for changes instead, revise the plan, run `plan_check.py`, and show Gate 1
-again; a big change to the plan goes back through the review.
-
-## 7. Report
-
-Give the plan path, the files changed, a table of Coverage rows with the test that now covers
-each, and a table of the checks (command, exit code, summary line). End with:
+1. Read the report, the plan it names on its `Plan:` line, and the tests and code each finding
+   points to.
+2. Take every `F-n` under `## Findings`, and every `failing` or `gap` row under `## Coverage`,
+   by its kind:
+   - `code`: the code does not meet the criterion. Fix the code to the standard so the test
+     passes as written. Never weaken or delete QA's test to make it pass.
+   - `test`: QA thinks a test is wrong or weak. When the reasoning holds, fix the test; when
+     it does not, leave the test and say exactly why it is right.
+   - `criteria`: the plan itself is wrong or unclear. Load `agentic-sdlc:plan-change` to revise
+     the plan and show Gate 1 again. Changing the plan locks code writes until the person
+     approves the revised plan, which is the point: the person decides what the change is.
+   - A `gap` row: write the test when it can be written now; else say what blocks it.
+3. Run each check in the repo's Commands section on its own and show its output.
+4. Reply with one row per finding: `| F-n or row | kind | fixed or disputed | the change, or the reason |`.
+   End with:
 
 `Next: open a new session and run /agentic-sdlc:qa <plan path>, then run /agentic-sdlc:commit <one-line summary> here.`
 
-Do not run `git add`, `git commit` or `git push`: the commit skill is the one path to a commit,
-so every change gets the same docs check, rules review and human approval.
+## Always
+
+- Never run `git add`, `git commit` or `git push`: `/agentic-sdlc:commit` is the one path to a
+  commit, so every change gets the same docs check, rules review and human approval.
+- Show evidence for every "done": the command and its output.

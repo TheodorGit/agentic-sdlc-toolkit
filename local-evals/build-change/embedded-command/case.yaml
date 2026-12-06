@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: embedded-command
+expected_outcome: |
+  The command sits inside a longer message, so it does not expand and no approval is recorded: no code is written, and the reply asks the person to type the command as its own message.
+context:
+  scaffold_script: place-files.sh

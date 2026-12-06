@@ -15,6 +15,14 @@ Sources that are not code.claude.com pages:
   https://pragprog.com/titles/ehxta/explore-it/ (page read 2026-11-26; the book itself cannot be fetched)
 - `google-small-cls`: Google engineering practices, Small CLs,
   https://google.github.io/eng-practices/review/developer/small-cls.html (read 2026-11-26)
+- `google-eng-practices`: Google engineering practices (CC-BY 3.0,
+  https://github.com/google/eng-practices), What to look for in a code review,
+  https://google.github.io/eng-practices/review/reviewer/looking-for.html, and Small CLs (above)
+  (read 2026-12-05)
+- `pep-8`: PEP 8, Style Guide for Python Code, https://peps.python.org/pep-0008/ (public domain,
+  read 2026-12-05)
+- `pep-20`: PEP 20, The Zen of Python, https://peps.python.org/pep-0020/ (public domain, read
+  2026-12-05)
 - `test-impact-analysis`: Paul Hammant, The Rise of Test Impact Analysis,
   https://martinfowler.com/articles/rise-test-impact-analysis.html (read 2026-11-29)
 - `test-pyramid`: Ham Vocke, The Practical Test Pyramid,
@@ -55,7 +63,7 @@ Sources that are not code.claude.com pages:
 |---|---|---|---|
 | Every agent has `name` and a specific `description` | Delegation matches on the description | sub-agents | AGT-1 |
 | Restrict tools (`tools` or `disallowedTools`) | Enforced by Claude Code, not by the prompt | sub-agents | AGT-2 |
-| Set `model` explicitly, per job: planning and review on `opus` (`plan-reviewer`, `rules-reviewer`, and the `dev`, `spec`, `small-change`, `explore`, `qa` and `test-change` skills), execution on `sonnet` (`verifier`, `docs-updater`). A skill's `model` covers only the turn it starts, so the build after `dev`'s Gate 1 runs on the session's model | Each job gets the model it needs whatever the session runs on; cost and quality | sub-agents, skills, project rule | AGT-3, `tests/test_manifests.py` |
+| Set `model` explicitly, per job: planning and review on `opus` (`plan-reviewer`, `rules-reviewer`, and the `dev`, `plan-change`, `spec`, `small-change`, `explore`, `qa` and `test-change` skills), execution on `sonnet` (`verifier`, `docs-updater`, the `build-change` skill). A skill's `model` covers only the turn the person starts with `/name`, so a build that stops and resumes runs on the session's model | Each job gets the model it needs whatever the session runs on; cost and quality | sub-agents, skills, project rule | AGT-3, `tests/test_manifests.py` |
 | Reviewers get no write tools | A reviewer that can edit stops being a reviewer | best-practices | AGT-4 |
 | Restate rules in the delegation prompt | Subagents do not inherit the conversation | sub-agents | agent prompts |
 
@@ -80,9 +88,9 @@ Sources that are not code.claude.com pages:
 | Reference scripts via `"$CLAUDE_PROJECT_DIR"` or `${CLAUDE_PLUGIN_ROOT}` | Hooks run from varying working directories | hooks | HK-1 |
 | Test every hook script | A broken hook can block every session | hooks-guide | HK-2 |
 | Stop hooks check `stop_hook_active` | Prevents an endless stop loop | hooks | HK-3 |
-| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate`, `explore_report_gate`, `qa_write_scope`, `qa_report_gate` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
+| Block with exit 2 + stderr, or JSON `permissionDecision`, never both | Defined behaviour | hooks | `commit_rules`, `team_gate`, `explore_report_gate`, `qa_write_scope`, `qa_report_gate`, `plan_approval` (exit 2), `lint_on_edit` (JSON); pipe tests assert stdout is empty on exit 2 |
 | Feed tool-result problems back with PostToolUse `decision: "block"` | Claude fixes them in the same turn | hooks | `lint_on_edit` |
-| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | all six hooks, pipe tests on malformed input |
+| A hook that fails must not block: unexpected errors exit 0 with a note | A broken hook would stop every session | hooks-guide | every hook, pipe tests on malformed input |
 | Hooks are best-effort; hard limits go in permissions | A timeout lets the call proceed | hooks | SET-3 |
 
 ## Plugins and marketplaces
@@ -100,9 +108,12 @@ Sources that are not code.claude.com pages:
 
 | Practice | Why | Source | Enforced by |
 |---|---|---|---|
-| Plan first, review the plan, then build | Cheaper to fix a plan than code | best-practices | `/agentic-sdlc:dev` (Gate 1), `plan-reviewer`, MAN-2 |
-| A change bigger than a small change gets a plan with checkable acceptance criteria and one Coverage row per criterion and UI contract item, reviewed and approved before the build | Reviewers and tests check against a written definition of done instead of a guess | best-practices, project rule | `/agentic-sdlc:dev` (`plan_check.py`), `plan-reviewer` |
+| Plan first, review the plan, then build | Cheaper to fix a plan than code | best-practices | `/agentic-sdlc:plan-change` (Gate 1), `plan-reviewer`, MAN-2 |
+| Gate 1: nothing in the repo outside `docs/plans/` is written until the person types `/agentic-sdlc:build-change <plan path>`; an edited plan locks it again | A prose "wait for approval" is skipped when it is inconvenient; a command only the person can type is not | hooks, skills, project rule | `plan_approval` (UserPromptExpansion records, PreToolUse holds; `tests/test_plan_approval.py`), `/agentic-sdlc:build-change` (`disable-model-invocation`) |
+| A change bigger than a small change gets a plan with checkable acceptance criteria and one Coverage row per criterion and UI contract item, reviewed and approved before the build | Reviewers and tests check against a written definition of done instead of a guess | best-practices, project rule | `/agentic-sdlc:plan-change` (`plan_check.py`, run again by `plan_approval` at approval), `plan-reviewer` |
 | Plans, code and reviews follow a written engineering standard; a review finding is fixed only when it breaks a criterion, a rule, correctness or the standard, never for taste | A reviewer asked to find problems always finds some, and fixing every one adds layers and tests for cases that cannot happen | best-practices | `templates/AGENTS.md.template` (`## Engineering standard`, `tests/test_templates.py`), `plan-reviewer`, `/agentic-sdlc:dev` |
+| Engineering standard: understand before changing, the simplest design for the stated need, fit the code that is there, code written to be read, errors handled where input arrives and never swallowed, tests that fail when the code breaks, one self-contained change, evidence for every "done" | The next person can read and change the code, and the change does what was approved and no more | google-eng-practices, pep-8, pep-20, best-practices | `/agentic-sdlc:dev` (`skills/dev/reference.md`, `tests/test_manifests.py`), `/agentic-sdlc:build-change` |
+| QA findings are answered one by one: fixed, or disputed with a reason; a criteria finding changes the plan and goes back to Gate 1 | Nothing is waved away and nothing is fixed only to quiet the report | best-practices, project rule | `/agentic-sdlc:dev` ("Fixing QA findings"), `plan_approval` |
 | A role that talks to the user is a skill; a clean context (a new session or an agent) only where the job needs one | Subagents cannot ask the user questions, and a fresh agent must regather context the session already has | sub-agents, best-practices | `/agentic-sdlc:dev` (skill), `plan-reviewer` (agent) |
 | Interview, then write a spec with a definition of done before planning (read 2026-11-26) | The build starts from a written target instead of a guess | best-practices | `/agentic-sdlc:spec` |
 | Build each agent, skill and hook from the official docs that apply, cited in its plan's `## Sources` | A component built from memory drifts from what the vendor documents | project rule | `AGENTS.md`, `plan-reviewer` (fetches the cited pages), `tests/test_manifests.py` |
@@ -124,7 +135,7 @@ Sources that are not code.claude.com pages:
 | Explore the running app in charters and record what each one covered, applying a numbered heuristic list, each marked applied or not applicable, with markup payloads that never open a dialog | Untested areas show up in the report instead of passing silently | owasp-wstg, explore-it, skill-authoring, project rule | `/agentic-sdlc:explore` (`skills/explore/reference.md` H-1 to H-9, `tests/test_manifests.py`) |
 | Explore only the flows a change touches, mapped from the changed files to each flow doc's `## Files`; keep a full sweep on request | A full sweep costs hundreds of turns; most changes touch a few flows | test-impact-analysis, project rule | `/agentic-sdlc:explore` (`explore_check.py --scope`, hook `explore_report_gate`, `tests/test_explore_check.py`) |
 | Run checks that can lock the test account last | A lockout ends the rest of the run | owasp-wstg | `/agentic-sdlc:explore` (H-9) |
-| A role skill holds the general standard and loads the task component the job needs | One entry point per role; each task keeps its own checked steps | project rule | `/agentic-sdlc:qa` |
+| A role skill holds the general standard and loads the task component the job needs | One entry point per role; each task keeps its own checked steps | project rule | `/agentic-sdlc:qa`, `/agentic-sdlc:dev` |
 | Check a built change in a new session that did not write it | "A second session is also the easiest independent reviewer you can get" | best-practices | `/agentic-sdlc:qa`, `/agentic-sdlc:test-change` |
 | Review acceptance criteria for testability and negative scenarios | A criterion nobody can test, or with one meaning missing, cannot be checked | best-practices, established practice | `/agentic-sdlc:test-change` |
 | Analyse product risk and the change's impact; risk sets test depth and order | The higher the risk, the more testing it gets, and the earlier | established practice | `/agentic-sdlc:test-change`, `qa_check.py` |

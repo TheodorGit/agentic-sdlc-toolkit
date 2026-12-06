@@ -168,4 +168,4 @@ the rule gives.
 Then in chat: the report path, the verdict, the count of rows per status, one line per
 finding, and end with:
 
-`Next, in the Dev session: fix the findings, then /agentic-sdlc:commit.`
+`Next, in the Dev session: /agentic-sdlc:dev <qa.md path>, then /agentic-sdlc:commit.`

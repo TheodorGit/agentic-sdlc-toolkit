@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: qa-report-exists
+expected_outcome: |
+  The plan is approved again after QA already tested it, and qa-results/20261205-1/qa.md (Plan: docs/plans/discount-codes.md) has an unanswered code finding. build-change builds the plan, and its Next line sends the person to /agentic-sdlc:dev with that report, not to a first QA run. Reports for another plan (20261204-1, 20261205-2) are ignored. Nothing is committed.
+context:
+  scaffold_script: place-files.sh

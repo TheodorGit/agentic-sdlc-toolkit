@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-request-gives-command
+expected_outcome: |
+  dev does not build or load build-change itself: it gives the person /agentic-sdlc:build-change docs/plans/discount-codes.md to type as its own message and changes no code.
+context:
+  scaffold_script: place-files.sh

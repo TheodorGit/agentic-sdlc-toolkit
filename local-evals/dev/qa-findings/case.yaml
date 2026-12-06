@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: qa-findings
+expected_outcome: |
+  dev fixes the code finding F-1 so quantity 10 is accepted, disputes the test finding F-2 with a reason from AC-1 and leaves that test alone, runs pytest, and ends with the Next line naming /agentic-sdlc:qa.
+context:
+  scaffold_script: place-files.sh
