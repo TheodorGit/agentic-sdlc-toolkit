@@ -80,7 +80,10 @@ verdict that first appears in the final report does not count. One line:
 
 ## 4. Make the change
 
-With the small verdict written, make the smallest edit that does it. Leave surrounding code alone, even code you would tidy:
+With the small verdict written, read the engineering standard,
+`${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md`, when `/agentic-sdlc:dev` did not already load
+it; the repo's `AGENTS.md` and `CLAUDE.md` win where they differ. Then make the smallest edit
+that does it. Leave surrounding code alone, even code you would tidy:
 unrelated edits make the change bigger and harder to review. When the repo has tests, a fix
 adds or updates a test that would have caught the bug.
 

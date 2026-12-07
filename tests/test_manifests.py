@@ -401,6 +401,14 @@ def test_small_change_never_commits():
     assert "/agentic-sdlc:commit" in body and f"python {SIZE_CHECK}" in body
 
 
+def test_small_change_reads_the_engineering_standard_before_editing():
+    text = (SMALL / "SKILL.md").read_text(encoding="utf-8")
+    step = text.split("## 4. Make the change", 1)[1].split("\n## ", 1)[0]
+    edit = step.index("make the smallest edit")
+    for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md", "`AGENTS.md`", "`CLAUDE.md`"):
+        assert -1 < step.find(needle) < edit, needle
+
+
 def test_small_change_limit_line_matches_template():
     spec = importlib.util.spec_from_file_location("size_check", SMALL / "scripts/size_check.py")
     size_check = importlib.util.module_from_spec(spec)

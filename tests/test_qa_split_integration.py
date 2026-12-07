@@ -233,10 +233,10 @@ def test_gate_2_checks_item_shows_the_qa_report_when_fresh():
             "and the `## Commands` table of that report") in text
 
 
-def test_plugin_version_is_0_7_0():
+def test_plugin_version_is_0_7_1():
     manifest = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(
         encoding="utf-8"))
-    assert manifest["version"] == "0.7.0"
+    assert manifest["version"] == "0.7.1"
 
 
 def test_plugin_readme_rows_match_the_split():

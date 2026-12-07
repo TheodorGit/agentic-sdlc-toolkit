@@ -7,9 +7,7 @@
   Local commits that are not pushed do not bump it.
 - Local runs are Windows and CI is Linux, so a green local `pytest` does not prove CI passes.
   Before every push, run `wsl -d Ubuntu -- bash scripts/linux_check.sh` (ruff and pytest on
-  Linux); if WSL fails to start with ERROR_NO_SYSTEM_RESOURCES, run `wsl --shutdown` and retry;
-  if it still fails, ask the human to run `Restart-Service vmcompute, WSLService` in an
-  Administrator PowerShell.
+  Linux). If WSL does not start, skip it and say so; CI runs the same checks on Linux.
   After the push, check the CI run (`gh run list --limit 1`, then `gh run view <id> --log-failed`
   if it failed); a push is not done until its run is green.
 - Use acceptEdits, not auto mode, for writes under `plugins/agentic-sdlc/` while the session

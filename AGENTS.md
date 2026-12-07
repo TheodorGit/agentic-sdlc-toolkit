@@ -15,7 +15,8 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - Lint: `ruff check .`
 - Tests: `pytest`
 - Lint and tests on Linux, as CI runs them: `bash scripts/linux_check.sh` (from Windows:
-  `wsl -d Ubuntu -- bash scripts/linux_check.sh`)
+  `wsl -d Ubuntu -- bash scripts/linux_check.sh`; if WSL does not start, report it as skipped,
+  not failed: CI runs the same checks)
 - Plugin check: `claude plugin validate --strict .` and `... plugins/agentic-sdlc` (no login
   needed; CI runs both)
 - Audit a repo: `python plugins/agentic-sdlc/skills/audit/scripts/audit.py <repo-path>`
