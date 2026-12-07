@@ -63,7 +63,7 @@ Write the verdict as your next message, before any Edit or Write. It is the user
 stop a change that is not small, and that chance is gone once the file is changed, so a
 verdict that first appears in the final report does not count. One line:
 
-- **Small:** `Small change: <n> code files, ~<n> lines, no always-too-big item.` Go to step 4.
+- **Small:** `Small change: <n> code files, ~<n> lines, no always-too-big item.` Go to Make the change.
 - **Unsure:** a count within 20% of a limit, a count you cannot estimate without much more
   reading, an always-too-big item that might apply, or a request that leaves a choice about
   behaviour open. A wrong guess costs a revert, so ask the user, with the choices "Do it as a

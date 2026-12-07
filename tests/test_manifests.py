@@ -285,7 +285,7 @@ APPROVAL_HOOK = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py"'
 QA_RUN = ('claude -p "/agentic-sdlc:qa <plan path>" --plugin-dir "${CLAUDE_PLUGIN_ROOT}" '
           "--max-turns 100 --allowedTools Read Glob Grep Skill Agent Edit Write Bash "
           "--disallowedTools AskUserQuestion")
-QA_STEP = "step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md`"
+QA_STEP = "`## 3. QA in a separate session` of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md`"
 COMMIT_NEXT = "`Next: run /agentic-sdlc:commit <one-line summary>.`"
 GIT_WRITES = ("git add", "git commit", "git push")
 

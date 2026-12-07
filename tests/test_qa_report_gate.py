@@ -17,13 +17,19 @@ NAME = "qa_report_gate.py:"
 BLOCK = "qa.md is blocked until qa_check.py passes"
 
 
+def _project(path):
+    (path / "docs/plans").mkdir(parents=True)
+    (path / "docs/plans/p.md").write_text(PLAN, encoding="utf-8")
+    (path / "tests").mkdir()
+    (path / "tests/test_api.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+    return path
+
+
 @pytest.fixture
 def root(tmp_path):
-    (tmp_path / "docs/plans").mkdir(parents=True)
-    (tmp_path / "docs/plans/p.md").write_text(PLAN, encoding="utf-8")
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests/test_api.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
-    return tmp_path
+    """A git repo, so a passing report's work tree can be recorded."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    return _project(tmp_path)
 
 
 def gate(root, path, content="", tool="Write", raw=None, cwd=None, project=True):
@@ -48,6 +54,18 @@ def test_a_failing_report_is_blocked_with_the_check_lines(root):
 
 def test_a_passing_report_is_allowed(root):
     assert gate(root, root / "qa-results/r1/qa.md", report()) == (0, "")
+
+
+def test_a_passing_report_records_the_work_tree(root):
+    assert gate(root, root / "qa-results/r1/qa.md", report()) == (0, "")
+    tree = json.loads((root / "qa-results/r1/tree.json").read_text(encoding="utf-8"))
+    assert "tests/test_api.py" in tree["files"]
+
+
+def test_a_failed_recording_still_allows_the_report(tmp_path):
+    root = _project(tmp_path)  # not a git repo, so the record step fails
+    code, err = gate(root, root / "qa-results/r1/qa.md", report())
+    assert code == 0 and err.startswith(NAME) and "work tree not recorded" in err
 
 
 @pytest.mark.parametrize("tool", ["Edit", "NotebookEdit"])

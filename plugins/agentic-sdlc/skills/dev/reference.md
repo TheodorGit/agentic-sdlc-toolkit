@@ -68,9 +68,12 @@ Source: PEP 20 ("Errors should never pass silently"); the template's engineering
 - Every criterion gets the test its Coverage row names, written from the criterion, not from
   the code: a test copied from the code proves only that the code does what it does.
 - The lowest level that can observe the behaviour: unit before integration before end to end.
+  For a planned change Dev writes the unit tests with the code; QA, in its own session, writes
+  the integration, API and e2e tests and judges Dev's unit tests. A `small-change` has no QA
+  session, so its author writes the test at the level the behaviour lives.
 - A test must fail when the code is broken. Check it once: break the line it covers and see
   it fail, or reason it through and say how.
-- Tests for new and changed behaviour only. Judge each test by "5. Judging a test" in the
+- Tests for new and changed behaviour only. Judge each test by "Judging a test" in the
   testing standard (`skills/qa/reference.md`).
 
 Source: Google eng-practices ("Will the tests actually fail when the code is broken?");
@@ -91,8 +94,9 @@ project rule (reference docs change with the code).
 
 ## 8. Evidence
 
-- For a planned change the author does not run the checks: the QA session runs the tests, and
-  the commit's verifier runs every check.
+- For a planned change the author does not run the checks: the QA session runs every documented
+  check, and the commit reuses that run when nothing changed after it, else its verifier runs
+  them.
 - Run each check in the repo's Commands section (tests, lint, type checks), one command at a
   time, not piped, and show the command and its output.
 - "Done" is a claim the output supports, not a feeling. A failing check is reported with its

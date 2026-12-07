@@ -41,7 +41,7 @@ def run(event: dict) -> str:
     target = Path(file_path)
     if not target.is_absolute():
         target = project / target
-    if not target.is_file():
+    if not target.is_file() or not target.resolve().is_relative_to(project.resolve()):
         return ""
     ruff = find_ruff(project)
     if ruff is None:

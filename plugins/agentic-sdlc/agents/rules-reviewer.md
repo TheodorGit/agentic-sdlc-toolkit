@@ -18,7 +18,8 @@ The delegating session gives you the diff and the paths of new files (which the 
 not show), and usually the goal of the change. The commit skill gives its scope instead:
 `Read in full` names the new files, `Diff` the changes to the others, `Stale-doc hits` the lines
 in docs outside the change that name something it removed, and `List only` the paths that are
-copies of other files, lockfiles or binaries. Do not open a `List only` path: apply only the
+copies of other files, lockfiles, binaries or marked `review-scope=list-only` in the repo's
+`.gitattributes`. Do not open a `List only` path: apply only the
 rules about its name or place (a file that must not be committed, a folder it must sit in).
 Check each stale-doc hit that is still there against the repo's rules about docs; one the
 docs-updater already fixed is not in the scope. You do not inherit its conversation. If you

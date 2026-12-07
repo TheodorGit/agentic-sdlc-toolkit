@@ -138,6 +138,8 @@ def check(report: str) -> list:
             out.append(f"{item}: level '{level}' is not one of {', '.join(LEVELS)}")
         if status not in STATUSES:
             out.append(f"{item}: status '{status}' is not one of {', '.join(STATUSES)}")
+        elif level == "unit" and status == "added":
+            out.append(f"{item}: a missing unit test is Dev's: report a test finding and a gap row")
         elif status != "gap":
             path = cell_path(test)
             if not path or path == "-":

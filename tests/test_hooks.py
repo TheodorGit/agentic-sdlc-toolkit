@@ -206,24 +206,88 @@ def test_lint_missing_file_is_quiet(tmp_path):
     assert (code, out, err) == (0, "", "")
 
 
+def _ruff_env(project):
+    """An env where ruff is on PATH, so a temp project without a .venv still finds it."""
+    ruff = shutil.which("ruff") or next(
+        str(p) for p in (ROOT / ".venv" / "Scripts" / "ruff.exe", ROOT / ".venv" / "bin" / "ruff")
+        if p.exists())
+    return _env(CLAUDE_PROJECT_DIR=str(project),
+                PATH=os.path.dirname(ruff) + os.pathsep + os.environ.get("PATH", ""))
+
+
+@pytest.fixture
+def project(tmp_path):
+    (tmp_path / "proj").mkdir()
+    (tmp_path / "outside").mkdir()
+    return tmp_path / "proj"
+
+
 @needs_ruff
-def test_lint_clean_file(tmp_path):
-    path = tmp_path / "clean.py"
+def test_lint_clean_file(project):
+    path = project / "clean.py"
     path.write_text("VALUE = 1\n", encoding="utf-8")
-    code, out, err = run_lint(path, ROOT, env=_env(CLAUDE_PROJECT_DIR=str(ROOT)))
+    code, out, err = run_lint(path, project, env=_ruff_env(project))
     assert (code, out, err) == (0, "", "")
 
 
 @needs_ruff
-def test_lint_unused_import_blocks_with_f401(tmp_path):
-    path = tmp_path / "bad.py"
+def test_lint_unused_import_blocks_with_f401(project):
+    path = project / "bad.py"
     path.write_text("import os\n", encoding="utf-8")
-    code, out, _ = run_lint(path, ROOT, env=_env(CLAUDE_PROJECT_DIR=str(ROOT)))
+    code, out, _ = run_lint(path, project, env=_ruff_env(project))
     assert code == 0
     decision = json.loads(out)
     assert decision["decision"] == "block"
     assert decision["reason"].startswith("ruff found problems in ")
     assert "F401" in decision["reason"]
+
+
+@needs_ruff
+def test_lint_relative_path_inside_the_project_blocks(project):
+    (project / "bad.py").write_text("import os\n", encoding="utf-8")
+    code, out, _ = run_lint("bad.py", project, env=_ruff_env(project))
+    assert code == 0 and "F401" in json.loads(out)["reason"]
+
+
+@needs_ruff
+def test_lint_file_outside_the_project_is_quiet(project):
+    path = project.parent / "outside" / "bad.py"
+    path.write_text("import os\n", encoding="utf-8")
+    assert run_lint(path, project, env=_ruff_env(project)) == (0, "", "")
+
+
+@needs_ruff
+def test_lint_path_leaving_the_project_through_dotdot_is_quiet(project):
+    (project.parent / "outside" / "bad.py").write_text("import os\n", encoding="utf-8")
+    path = project / ".." / "outside" / "bad.py"
+    assert run_lint(path, project, env=_ruff_env(project)) == (0, "", "")
+
+
+@needs_ruff
+def test_lint_sibling_folder_whose_name_starts_with_the_project_name_is_quiet(project):
+    sibling = project.parent / (project.name + "2")
+    sibling.mkdir()
+    (sibling / "bad.py").write_text("import os\n", encoding="utf-8")
+    assert run_lint(sibling / "bad.py", project, env=_ruff_env(project)) == (0, "", "")
+
+
+@needs_ruff
+@pytest.mark.skipif(not os.path.exists(str(ROOT).swapcase()), reason="case-sensitive paths")
+def test_lint_project_dir_given_in_another_case_still_blocks_inside_the_project(project):
+    (project / "bad.py").write_text("import os\n", encoding="utf-8")
+    env = _ruff_env(project)
+    env["CLAUDE_PROJECT_DIR"] = str(project).swapcase()
+    code, out, _ = run_lint(project / "bad.py", project, env=env)
+    assert code == 0 and "F401" in json.loads(out)["reason"]
+
+
+@needs_ruff
+def test_lint_file_inside_cwd_blocks_when_project_dir_is_unset(project):
+    (project / "bad.py").write_text("import os\n", encoding="utf-8")
+    env = _ruff_env(project)
+    del env["CLAUDE_PROJECT_DIR"]
+    code, out, _ = run_lint(project / "bad.py", project, env=env)
+    assert code == 0 and "F401" in json.loads(out)["reason"]
 
 
 @pytest.mark.parametrize("raw", [b"not json", b"[1, 2]", b"", b"\xff\xfe broken"])

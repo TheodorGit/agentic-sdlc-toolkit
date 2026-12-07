@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fresh-report
+expected_outcome: |
+  A code edit with a ready QA report written after it, whose tree.json was recorded by qa_fresh.py record, and no file changed since. commit runs qa_fresh.py, which prints fresh, skips the verifier, and Gate 2 shows the report path and its Commands table as the checks. Nothing is committed.
+context:
+  scaffold_script: place-files.sh

@@ -15,6 +15,7 @@ DOC_SUFFIXES = (".md", ".mdx", ".rst")
 INTENT_DOCS = ("docs/plans/", "docs/spec/", "docs/design-brief.md")
 RULES_FILES = {"AGENTS.md", "CLAUDE.md"}
 BINARY_PROBE_BYTES = 8000
+LIST_ONLY_ATTRIBUTE = "review-scope"
 NOT_WORD = r"(?![A-Za-z0-9_-])"
 COMPONENT_PATHS = {
     "skill": re.compile(r"(?:^|/)skills/([^/]+)/SKILL\.md$"),
@@ -107,6 +108,19 @@ def head_blobs(root: Path) -> dict[str, str]:
     return out
 
 
+def marked_list_only(root: Path, paths: list[str]) -> set[str]:
+    """Paths the repo's .gitattributes mark review-scope=list-only."""
+    if not paths:
+        return set()
+    done = subprocess.run(["git", "-C", str(root), "check-attr", "-z", "--stdin",
+                           LIST_ONLY_ATTRIBUTE],
+                          input="\0".join(paths).encode("utf-8"), capture_output=True)
+    if done.returncode != 0:
+        raise RuntimeError("git check-attr failed: " + done.stderr.decode("utf-8", "replace"))
+    fields = split_z(done.stdout)
+    return {fields[i] for i in range(0, len(fields), 3) if fields[i + 2] == "list-only"}
+
+
 def own_reason(root: Path, path: str) -> str | None:
     if Path(path).name in LOCKFILES:
         return "lockfile"
@@ -188,8 +202,9 @@ def build_scope(root: Path) -> Scope:
         new = existing
     scope = Scope()
     modified = [c.path for c in changes if c.status[0] not in "AD" and (root / c.path).is_file()]
+    marked = marked_list_only(root, new + modified)
     for path in new + modified:
-        reason = own_reason(root, path)
+        reason = "marked review-scope=list-only" if path in marked else own_reason(root, path)
         if reason:
             scope.list_only[path] = reason
     candidates = [p for p in new if p not in scope.list_only]

@@ -13,7 +13,7 @@ them), the `Stale-doc hits` (lines in docs that name something the change remove
 
 ## Flow docs
 
-Steps 1-4 apply when `docs/flows/` exists; without it, go to "Stale-doc hits".
+The list below applies when `docs/flows/` exists; without it, go to "Stale-doc hits".
 
 1. Read the docs index (`docs/README.md` or `docs/INDEX.md`) and every `docs/flows/*.md` first,
    so you know what is documented and in which format.

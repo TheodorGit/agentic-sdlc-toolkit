@@ -9,9 +9,9 @@ does is in [the plugin README](../plugins/agentic-sdlc/README.md).
 | Specify | `/agentic-sdlc:spec` | - |
 | Plan | `/agentic-sdlc:dev` loads `plan-change`; `plan-reviewer` | **Gate 1:** the person types `/agentic-sdlc:build-change <plan path>`; `plan_approval` holds every write outside `docs/plans/` until then, and again when the plan changes |
 | Small change | `/agentic-sdlc:small-change` (no spec or plan), then `/agentic-sdlc:commit` | No Gate 1; Gates 2 and 3 hold through `commit` |
-| Build | `/agentic-sdlc:build-change`; `lint_on_edit`; `/agentic-sdlc:e2e-suite write` | - |
-| QA | `/agentic-sdlc:qa` loads `test-change` in a headless session the build starts; `qa_write_scope`, `qa_report_gate`. The build answers each finding and runs QA again, up to three runs | - |
-| Verify | `verifier` | - |
+| Build | `/agentic-sdlc:build-change` (unit tests only); `lint_on_edit` | - |
+| QA | `/agentic-sdlc:qa` loads `test-change` in a headless session the build starts; it writes the integration, API and e2e tests (`/agentic-sdlc:e2e-suite write` for browser tests), judges the unit tests and runs every check; `qa_write_scope`, `qa_report_gate`. The build answers each finding and runs QA again, up to three runs | - |
+| Verify | `verifier`, skipped by `commit` when the newest QA report is `ready` and no file changed since it (`qa_fresh.py`) | - |
 | Review | `rules-reviewer`; `/agentic-sdlc:e2e-suite review` | - |
 | Docs | `docs-updater`, run by `commit` | reviewed at Gate 2 with the code |
 | Commit | `/agentic-sdlc:commit`; `commit_rules`; `ask` rule on `git commit`; the git `commit-msg` docs check | **Gate 2:** approve the files, docs and message |
@@ -34,7 +34,9 @@ flowchart LR
     F --> Q
     F -- criteria finding --> P
     Q -- ready --> D[docs-updater]
-    D --> V[verifier]
+    D --> QF{"qa_fresh.py: ready QA run, nothing changed since?"}
+    QF -- no --> V[verifier]
+    QF -- yes --> R
     V -- pass --> R[rules-reviewer]
     R -- violations --> B
     R -- compliant --> G2{Gate 2: commit approved?}

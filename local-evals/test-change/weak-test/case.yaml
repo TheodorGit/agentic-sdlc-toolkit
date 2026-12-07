@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: weak-test
 expected_outcome: |
-  test-change does not count the AC-1 test that asserts nothing as covering AC-1, lists a test finding for it, and writes a qa.md that passes qa_check.py.
+  test-change does not count the AC-1 test that asserts nothing as covering AC-1, lists a test finding for it, leaves the replacement unit test to Dev as a unit gap row, and writes a qa.md that passes qa_check.py.
 context:
   scaffold_script: place-files.sh

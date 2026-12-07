@@ -1,6 +1,6 @@
 ---
 name: build-change
-description: Builds an approved plan to the engineering standard - the smallest change that meets every acceptance criterion, a test for each Coverage row written from the criterion - then runs QA in a separate headless session and answers its findings, up to three QA runs. Started only by the person typing /agentic-sdlc:build-change <plan path> as its own message, which is the plan's Gate 1 approval. Never commits.
+description: Builds an approved plan to the engineering standard - the smallest change that meets every acceptance criterion, a unit test for each Coverage row that names one, written from the criterion - then runs QA in a separate headless session and answers its findings, up to three QA runs. Started only by the person typing /agentic-sdlc:build-change <plan path> as its own message, which is the plan's Gate 1 approval. Never commits.
 argument-hint: "[plan path]"
 disable-model-invocation: true
 model: sonnet
@@ -45,9 +45,10 @@ If `$ARGUMENTS` names no plan, ask which plan to build and stop. Otherwise read:
   criterion, fitted to the patterns of the module it touches, readable without comments that
   say what it does, with errors handled where input arrives.
 - Change only what the plan names. Code nearby that you would tidy stays as it is.
-- Write the test each Coverage row names, from the criterion, not from the code: a test copied
-  from the code proves only that the code does what it does. Check each new test would fail if
-  the code it covers were broken.
+- Write the unit test each Coverage row names, from the criterion, not from the code: a test
+  copied from the code proves only that the code does what it does. Check each new test would
+  fail if the code it covers were broken. Write no test for a `QA: integration` or `QA: e2e`
+  entry: QA writes the integration, API and e2e tests in its own session.
 - Change the reference docs that describe what you changed (README, flow docs), in the same
   change.
 - If a criterion turns out not to be buildable as written, or the plan is wrong, stop and say
@@ -56,9 +57,10 @@ If `$ARGUMENTS` names no plan, ask which plan to build and stop. Otherwise read:
 
 ## 3. QA in a separate session
 
-Do not run the repo's checks here: QA runs the tests, the `lint_on_edit` hook lints each edit,
-and the commit's verifier runs every check before Gate 2. QA runs in a separate session because a tester who watched the code
-being written tests what the author meant, not what the plan asked. There is no human step
+Do not run the repo's checks here: QA runs every documented check, and the `lint_on_edit` hook
+lints each edit. The commit reuses a `ready` QA run when no file changed since it, and otherwise
+runs its verifier before Gate 2. QA runs in a separate session because a tester who watched the
+code being written tests what the author meant, not what the plan asked. There is no human step
 between the build and QA: the person reviews the whole change at the commit's Gate 2.
 
 1. Start QA with Bash, from the repo root, with the plan path filled in. Run it in the
@@ -74,7 +76,7 @@ between the build and QA: the person reviews the whole change at the commit's Ga
 3. Answer every finding as "Fixing QA findings" in `${CLAUDE_PLUGIN_ROOT}/skills/dev/SKILL.md`
    says. A `criteria` finding ends the loop: it goes to `plan-change` and Gate 1, because the
    person decides what the change is.
-4. When this round fixed anything, start QA again (item 1). Stop after three QA runs, or when a
+4. When this round fixed anything, start QA again (the command above). Stop after three QA runs, or when a
    round fixed nothing, and report what is left.
 
 ## 4. Report

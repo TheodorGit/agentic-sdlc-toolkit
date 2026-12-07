@@ -32,7 +32,7 @@ that skill's steps take over; come back here only when it ends.
 | Build a plan in `docs/plans/` that the person has seen at Gate 1 | `build-change` | Do not load it. Give the person `/agentic-sdlc:build-change <plan path>` to type as its own message and stop: typing it is the approval, and only the person can start it |
 | Fix the findings in a `qa-results/<run>/qa.md` | this skill | "Fixing QA findings" below |
 | Write the repo's docs from its code (flow docs, architecture) | `docs-setup` | Load `agentic-sdlc:docs-setup` with the Skill tool |
-| Test a built change | `qa` | Do not load it: QA needs a session that did not write the change. Run it in a separate session and answer its findings, as step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` says |
+| Test a built change | `qa` | Do not load it: QA needs a session that did not write the change. Run it in a separate session and answer its findings, as `## 3. QA in a separate session` of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` says |
 | Commit | `commit` | Do not load it. Give `/agentic-sdlc:commit <one-line summary>` for the person to run and stop |
 | Anything else, or no task | - | Ask what to do, listing the tasks above. Write nothing |
 
@@ -56,12 +56,14 @@ to make the report go quiet.
    - `criteria`: the plan itself is wrong or unclear. Load `agentic-sdlc:plan-change` to revise
      the plan and show Gate 1 again. Changing the plan locks code writes until the person
      approves the revised plan, which is the point: the person decides what the change is.
-   - A `gap` row: write the test when it can be written now; else say what blocks it.
-3. Do not run the repo's checks: the next QA run runs the tests, and the commit's verifier
-   runs every check.
+   - A `gap` row: for a unit test, write it when it can be written now, else say what blocks
+     it. For an integration, API or e2e item, QA writes the test: fix only what blocks it (code
+     the test cannot reach), and leave the test to the next QA run.
+3. Do not run the repo's checks: the next QA run runs every documented check, and the commit
+   reuses that run when nothing changed after it.
 4. Reply with one row per finding: `| F-n or row | kind | fixed or disputed | the change, or the reason |`.
 5. When anything was fixed, run QA again in a separate session, as
-   step 3 of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` says, and answer its findings
+   `## 3. QA in a separate session` of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md` says, and answer its findings
    the same way. When the newest report has no finding left unanswered, end with
    `Next: run /agentic-sdlc:commit <one-line summary>.`
 

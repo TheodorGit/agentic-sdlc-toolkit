@@ -3,7 +3,7 @@ name: commit
 description: Commits the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
 argument-hint: "[what the change does, used for the commit message]"
 disable-model-invocation: true
-allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), Bash(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py")
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), Bash(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"), Bash(python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py"), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py")
 ---
 
 # Commit a change: docs, checks, rules review, human approval, commit
@@ -34,7 +34,8 @@ Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo roo
   ```
 
   It lists the new files to `Read in full`; the `List only` paths (copies of other files, lockfiles,
-  binaries), which nobody opens; the `Stale-doc hits`, lines in docs outside the change that name
+  binaries, and paths the repo's `.gitattributes` mark `review-scope=list-only`), which nobody
+  opens; the `Stale-doc hits`, lines in docs outside the change that name
   a path or a skill, agent, command or hook the change removed; and the `Diff` of the modified,
   renamed and deleted files. If `python` is not found, use `python3`. Exit 2 is an error: stop and
   show it.
@@ -43,7 +44,7 @@ Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo roo
 
 Only when `docs/flows/` exists or the scope's `Stale-doc hits` is not `none`. Otherwise say "no
 docs/flows and no stale-doc hits; `/agentic-sdlc:docs-setup` starts the flow docs" and go to
-step 3.
+Run the checks.
 
 1. Save a snapshot of the work tree (it hashes every non-ignored file and keeps the result in
    the system temp folder; nothing in the repo changes). Run it alone, from the repo root,
@@ -70,10 +71,25 @@ step 3.
    ask the human to approve it.
 4. Keep the agent's last three lines (`Read: ...`, then `Docs: changed ...` or
    `Docs: no change - <reason>`, then `Left: ...`) for Gate 2.
-   If it changed files, go back to step 1 to rebuild the add-list and the scope, without running
+   If it changed files, go back to Collect the change to rebuild the add-list and the scope, without running
    the docs-updater again.
 
 ## 3. Run the checks (verifier)
+
+First see whether the newest QA run already ran them on these files. Run it alone, from the
+repo root, exactly as written (if `python` is not found, use `python3`; after the docs-updater
+has run, the call may ask for approval, as `snapshot.py compare` does: ask the human to approve
+it):
+
+```
+python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py"
+```
+
+- Exit 0 (`fresh: <report path>`): the newest report is `Verdict: ready`, every check in its
+  `## Commands` exited 0, and no file changed since it. Skip the verifier. Gate 2 shows the
+  report path and that table as the checks. Files git ignores are not compared.
+- Exit 1 (`not fresh: <reason>`): delegate to the verifier, below.
+- Exit 2: an error. Stop and show it.
 
 Delegate to the `agentic-sdlc:verifier` agent. It does not see this conversation, so tell
 it: the repo root path; "run this repository's documented checks and report in your output
@@ -86,7 +102,7 @@ Any `RESULT: FAIL` stops the skill. Show its failure lines verbatim.
 Delegate to the `agentic-sdlc:rules-reviewer` agent. Give it:
 
 - the repo root path and what the change is for (`$ARGUMENTS` if given, else your summary);
-- the whole scope from step 1, rebuilt if step 2 changed files. It has no separate list of new
+- the whole scope from Collect the change, rebuilt if Update the docs changed files. It has no separate list of new
   files: `Read in full` names them, because `git diff` does not show them.
 
 `VERDICT: VIOLATIONS` stops the skill. Show the findings. `COMPLIANT WITH NOTES` goes on to
@@ -100,7 +116,7 @@ characters, ASCII only. Base it on `$ARGUMENTS` when given. Add a trailer (such 
 `Co-Authored-By:`) only when the repo's rules, the human or Claude Code's own commit
 attribution guidance for this session ask for one; never on your own.
 
-When `docs/flows/` exists, step 2 ran and the add-list holds no file under `docs/flows/`, the
+When `docs/flows/` exists, Update the docs ran and the add-list holds no file under `docs/flows/`, the
 message gets a
 second paragraph, `Docs-checked: <reason>`, so the repo's docs check accepts the commit. The
 reason is the last docs-updater run's "no change" reason, or
@@ -120,8 +136,9 @@ Show, in this order:
    write `Plans: none`.
 3. **Docs:** the docs every docs-updater run in this run changed, each with its reason, or
    the "no change" reason; the `Left:` line (stale-doc hits it did not fix; the rules-reviewer
-   saw them); then the `Docs-checked:` line if step 5 added one. Skip when step 2 did not run.
-4. **Checks:** the verifier's table.
+   saw them); then the `Docs-checked:` line if Draft the commit message added one. Skip when Update the docs did not run.
+4. **Checks:** the verifier's table, or, when `qa_fresh.py` exited 0, the report path and the
+   `## Commands` table of that report, marked as QA's run.
 5. **Rules review:** the verdict and any notes.
 6. **Commit message**, exactly as it will be passed to `git commit`.
 
@@ -141,7 +158,7 @@ joined with `;` or `&&`:
 With a `Docs-checked:` line, pass it as a second `-m`:
 `git commit -m "<approved subject>" -m "Docs-checked: <reason>"`.
 
-If anything in the repo changed since the summary (`git status` differs), go back to step 1;
+If anything in the repo changed since the summary (`git status` differs), go back to Collect the change;
 run the docs-updater again only if a path outside `docs/` changed.
 If a hook or permission rule blocks the commit, report it; do not retry in another form.
 Show `git log -1 --stat` afterwards.

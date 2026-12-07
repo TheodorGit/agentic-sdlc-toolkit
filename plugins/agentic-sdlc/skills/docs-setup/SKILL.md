@@ -13,7 +13,7 @@ overwrite or rewrite an existing doc, and never commit.
 
 ## 0. Already set up?
 
-Glob `docs/flows/*.md`. If any exist, the docs are already there: skip to step 5 and only
+Glob `docs/flows/*.md`. If any exist, the docs are already there: skip to Install the check and only
 re-copy the check script (this is how the audit's DOC-2 is fixed), then report.
 
 ## 1. Read the repo
@@ -90,7 +90,7 @@ set.
 
 - Files written, and files that already existed and were left alone.
 - Every item marked "(unverified)", with its flow doc.
-- Where pre-commit was found, or how to add it (step 5.3), and that the install line in
+- Where pre-commit was found, or how to add it (the pre-commit search under Install the check), and that the install line in
   `AGENTS.md` (Commands) should end with the hook install, e.g. `.venv/Scripts/pre-commit install`.
 - Next steps: review the docs, run `pre-commit install`, then commit with `/agentic-sdlc:commit`
   (from then on, its docs-updater step keeps the flow docs current).

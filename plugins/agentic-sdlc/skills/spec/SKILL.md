@@ -45,7 +45,7 @@ If an answer changes what the thing is for (a demo becomes a test bed, an intern
 becomes public), re-derive what follows from the new purpose instead of carrying on with
 the old one. A follow-up framing round is only for a question that shapes everything else
 (purpose, users, platform, stack). A detail question, such as where a file lives or which
-fields a record has, belongs in the draft (step 3) or in step 4.
+fields a record has, belongs in the draft (Draft the details) or in Ask only the real decisions left.
 
 ## 3. Draft the details, then review them
 
@@ -103,7 +103,7 @@ asking and write the spec with what you have.
 ## 5. Check consistency, then write the spec
 
 Before writing, check every kept item against every later answer. Later decisions win:
-if a choice in step 4 made an earlier item wrong (a server-side redirect after the user
+if a choice in Ask only the real decisions left made an earlier item wrong (a server-side redirect after the user
 picked a client-side UI), reword the item to fit. Every feature an item relies on must
 appear in Scope, Contract or UI contract; if one does not (a seeded bug in pagination when there is no
 pagination), fix the item or move the gap to Open questions. Every label, button or message
@@ -114,7 +114,7 @@ Create the folder if needed and write the file with the Write tool. Plain ASCII.
 sections, bullets over prose. Leave out a section with no content, except **Acceptance
 criteria** and **Open questions**, which are always present ("None" if empty). Non-goals
 are things this will never do; Later is not yet. The `Reads:` line lists the docs you read
-in step 1: the plan is written later, in another session, and this line is the only record
+in Topic and output path: the plan is written later, in another session, and this line is the only record
 of what the spec was built on.
 
 ```markdown
@@ -123,7 +123,7 @@ of what the spec was built on.
 Written from an interview on <YYYY-MM-DD>. Items marked Assumption were not shown to the
 user for review; open questions are not decided.
 
-Reads: <repo-relative paths of the docs read in step 1>
+Reads: <repo-relative paths of the docs read under Topic and output path>
 
 ## Purpose
 ## Users

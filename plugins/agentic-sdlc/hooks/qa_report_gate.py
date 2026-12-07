@@ -14,6 +14,8 @@ MAX_LINES = 40
 TOOLS = ("Write", "Edit", "NotebookEdit")
 QA_CHECK = (Path(__file__).resolve().parent.parent / "skills" / "test-change" / "scripts"
             / "qa_check.py")
+FRESH = (Path(__file__).resolve().parent.parent / "skills" / "commit" / "scripts"
+         / "qa_fresh.py")
 REPORT = re.compile(r"^qa-results/[^/]+/qa\.md$")
 REPORT_EDIT = "write the whole qa.md with Write, so qa_check.py can check it"
 REPORT_BLOCKED = "qa.md is blocked until qa_check.py passes: fix these, then write it again"
@@ -47,7 +49,28 @@ def under(path: str, folders: set) -> str | None:
     return None
 
 
-def check_report(root: str, content) -> tuple[int, str]:
+def record_tree(root: str, run: str) -> str:
+    """Save the work tree beside the report so commit can tell later whether it changed.
+
+    Returns a note on failure; the Write is allowed either way, and commit then runs the verifier.
+    """
+    if not FRESH.is_file():
+        return note(f"{FRESH} not found, work tree not recorded")
+    try:
+        proc = subprocess.run([sys.executable, str(FRESH), "record", run], cwd=root,
+                              capture_output=True, timeout=TIMEOUT, check=False)
+    except subprocess.TimeoutExpired:
+        return note(f"qa_fresh.py timed out after {TIMEOUT}s, work tree not recorded")
+    except OSError as exc:
+        return note(f"could not run qa_fresh.py ({exc}), work tree not recorded")
+    if proc.returncode == 0:
+        return ""
+    detail = proc.stderr.decode("utf-8", errors="replace").strip().splitlines()
+    return note(f"qa_fresh.py exit {proc.returncode}, work tree not recorded"
+                + (f" ({detail[0]})" if detail else ""))
+
+
+def check_report(root: str, run: str, content) -> tuple[int, str]:
     report = content if isinstance(content, str) else ""
     if not QA_CHECK.is_file():
         return 0, note(f"{QA_CHECK} not found, report not checked")
@@ -62,7 +85,7 @@ def check_report(root: str, content) -> tuple[int, str]:
     lines = [line for line in proc.stdout.decode("utf-8", errors="replace").splitlines()
              if line.strip()]
     if proc.returncode == 0:
-        return 0, ""
+        return 0, record_tree(root, run)
     if proc.returncode == 1 and lines:
         message = [REPORT_BLOCKED, *lines[:MAX_LINES]]
         if len(lines) > MAX_LINES:
@@ -91,7 +114,7 @@ def decide(event: dict) -> tuple[int, str]:
         return 0, ""
     if event.get("tool_name") != "Write":
         return 2, REPORT_EDIT
-    return check_report(root, tool_input.get("content"))
+    return check_report(root, posixpath.dirname(rel), tool_input.get("content"))
 
 
 def main() -> int:

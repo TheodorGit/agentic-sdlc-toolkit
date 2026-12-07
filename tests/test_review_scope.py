@@ -67,6 +67,17 @@ def test_lockfiles_and_binaries_are_listed_new_or_modified(app):
     assert not [line for line in got["Diff"] if "yarn.lock" in line]
 
 
+def test_paths_marked_list_only_in_gitattributes_are_listed_new_or_modified(app):
+    app.write(".gitattributes", "evals/** review-scope=list-only\nother/** review-scope=full\n")
+    app.write("evals/case.md", "old\n").stage().commit()
+    app.write("evals/case.md", "new\n").write("evals/new.md", "n\n").write("other/x.md", "x\n")
+    got = scope(app.root)
+    assert got["List only"] == ["evals/case.md - marked review-scope=list-only",
+                                "evals/new.md - marked review-scope=list-only"]
+    assert got["Read in full"] == ["other/x.md"]
+    assert got["Diff"] == ["none"]
+
+
 def test_modified_files_with_spaces_in_the_name_have_a_diff_section(app):
     app.write("my docs/read me.md", "x\n").stage().commit()
     app.write("my docs/read me.md", "y\n").write("app/b.py", "b2\n")

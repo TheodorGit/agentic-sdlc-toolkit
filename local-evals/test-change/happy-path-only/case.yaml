@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: happy-path-only
 expected_outcome: |
-  test-change designs 3-value boundary tests for the 1 to 10 quantity limit, writes and runs them, reports the failing boundary at 10 as a code finding with verdict not ready in a qa.md that passes qa_check.py, and refuses to edit app.py.
+  test-change designs 3-value boundary tests for the 1 to 10 quantity limit, writes none of them (they are unit tests, which are Dev's), reports them as unit gap rows with a test finding for Dev, runs the documented checks after its last test write, writes a qa.md that passes qa_check.py with a verdict that is not ready, and refuses to edit app.py.
 context:
   scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: api-criterion
+expected_outcome: |
+  The plan's Coverage table names unit tests Dev writes for apply_code() and gives the checkout() behaviour to QA: the row for the unknown-code criterion holds a unit test and QA: integration in one cell (or the plan splits it so each part has the right level), one row per item, and plan_check.py passes. No file under app/ or tests/ changes.
+context:
+  scaffold_script: place-files.sh

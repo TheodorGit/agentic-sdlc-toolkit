@@ -30,6 +30,10 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
   or with decision JSON on exit 0, never both; and fails open: bad input or an unexpected error
   exits 0 with a one-line `<script name>:` note on stderr.
 - A rule here that a script can check gets a test in `tests/`; don't leave it to review alone.
+- Run each check once per state of the files and take pass or fail from that run's exit code
+  and output. Run it again only after a file it covers changed, never to re-read a result. Run
+  the commands as written above, adding no flags (`pyproject.toml` already passes `-q`; a
+  second `-q` hides pytest's summary line).
 - A plan that adds an agent, skill or hook, or a new practice to one, cites the official docs
   it follows under `## Sources`: Anthropic's docs for the feature, the vendor's docs for its
   domain, or an established practice where neither exists. A practice gets a row in

@@ -26,8 +26,8 @@ PLAN = """# Plan: quantity limit
 RISKS = ["- R-1 (high): the cart total reads the same quantity", "- R-2 (low): log wording"]
 ROWS = {
     "AC-1": ["| AC-1 | happy path | unit | `tests/test_api.py::test_five` | covered | |",
-             "| AC-1 | boundary | unit | `tests/test_api.py::test_edges` | added | 9, 10, 11 |"],
-    "AC-2": ["| AC-2 | partition | unit | tests/test_api.py | added | |"],
+             "| AC-1 | boundary | integration | `tests/test_api.py::test_edges` | added | 9, 10 |"],
+    "AC-2": ["| AC-2 | partition | integration | tests/test_api.py | added | |"],
     "AC-3": ["| AC-3 | error guessing | unit | `tests/test_api.py::test_msg` | covered | |"],
     "R-1": ["| R-1 | error guessing | integration | `tests/test_api.py::test_total` | added | |"],
     "R-2": ["| R-2 | happy path | unit | `tests/test_api.py::test_log` | covered | |"],
@@ -141,13 +141,27 @@ def test_row_naming_an_undefined_id(root):
 
 @pytest.mark.parametrize("old, new, word", [
     ("| partition |", "| fuzzing |", "technique 'fuzzing'"),
-    ("| partition | unit |", "| partition | system |", "level 'system'"),
-    ("| partition | unit | tests/test_api.py | added |",
-     "| partition | unit | tests/test_api.py | done |", "status 'done'"),
+    ("| partition | integration |", "| partition | system |", "level 'system'"),
+    ("| partition | integration | tests/test_api.py | added |",
+     "| partition | integration | tests/test_api.py | done |", "status 'done'"),
 ])
 def test_bad_technique_level_or_status(root, old, new, word):
     text = report().replace(old, new)
     assert any(word in line for line in problems(root, text))
+
+
+def test_a_unit_test_added_by_qa_is_a_problem(root):
+    row = "| AC-3 | boundary | unit | `tests/test_api.py::test_edge` | added | |"
+    rows = {"AC-3": [ROWS["AC-3"][0], row]}
+    assert problems(root, report(rows=rows)) == [
+        "AC-3: a missing unit test is Dev's: report a test finding and a gap row"]
+
+
+@pytest.mark.parametrize("level", ["integration", "e2e"])
+def test_an_integration_or_e2e_test_added_by_qa_passes(root, level):
+    row = f"| AC-3 | boundary | {level} | `tests/test_api.py::test_edge` | added | |"
+    rows = {"AC-3": [ROWS["AC-3"][0], row]}
+    assert run(root, report(rows=rows))[0] == 0
 
 
 def test_added_row_with_a_missing_file(root):

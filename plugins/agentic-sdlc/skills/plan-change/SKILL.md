@@ -62,9 +62,13 @@ Sections, in this order:
   screen, label, button, message and empty, error or success state. Quote an existing label
   with the path where it is found now; mark a new one `(new)`.
 - `## Changes`: the files to create or change, and what changes in each.
-- `## Tests`: tests for new and changed behaviour only, each naming what it covers.
+- `## Tests`: the unit tests Dev writes with the code, for new and changed behaviour only, each
+  naming what it covers; then the integration, API and e2e levels QA will add, each naming the
+  item it covers. Dev writes unit tests only; QA writes the rest in its own session.
 - `## Coverage`: a table with one row per `AC-n` and `UI-n`, the id in the first cell:
-  `| AC-1 | <the change that meets it> | <the test that checks it> |`.
+  `| AC-1 | <the change that meets it> | <the test that checks it> |`. The third cell is the unit
+  test Dev writes, `QA: integration` or `QA: e2e` when only that level can show the item, or both
+  separated by `; ` (`` `tests/test_x.py::test_y`; QA: integration ``). Keep one row per item.
 - `## Risks`: what could go wrong and how to undo it.
 
 With a spec, the plan defines no `AC-n` or `UI-n` of its own; its Coverage table covers the

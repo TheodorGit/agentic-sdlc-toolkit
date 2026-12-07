@@ -27,7 +27,7 @@ they printed.
    code in its result, so a result without one means exit 0. Record it as 0.
    Add no pipe or redirect (`| tail`, `| head`, `| grep`, `2>&1`, `> file`): a pipe reports
    the last command's exit code, not the check's, and the Bash tool already shortens long
-   output. The venv swap from step 3 still applies, and a pipe that the documented command
+   output. The venv swap from Run each check still applies, and a pipe that the documented command
    itself holds stays. If you ran a check through a pipe anyway, run it again alone before
    recording it. If the output is cut off before the summary line, say so in Evidence; the
    Exit column still holds the check's own code.

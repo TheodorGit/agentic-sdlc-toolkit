@@ -77,6 +77,9 @@ one. The words in the first column are the ones reports use.
 | `integration` | components together, or the code with a real dependency (database, queue, file system, another service); API tests through the HTTP layer count here | queries, stored data, the API contract (status, body, errors), wiring between modules |
 | `e2e` | the running app through its UI, as a user | user flows, what the user sees, and the pieces working together end to end |
 
+- [ ] **Who writes which level.** Dev writes the unit tests with the code, and QA judges them: a
+  missing or weak unit test is a finding for Dev, never a test QA adds. QA writes the
+  integration, API and e2e tests.
 - [ ] **Pick the level where the behaviour lives.** A rounding rule lives in one function; a
   filter on approved rows lives in the query; a label shown after a save lives in the UI.
   Test each where it can be seen.
