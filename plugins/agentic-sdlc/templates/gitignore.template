@@ -22,7 +22,6 @@ node_modules/
 test-results/
 playwright-report/
 allure-results/
-explore-results/
 qa-results/
 .playwright-mcp/
 

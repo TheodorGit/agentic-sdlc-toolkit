@@ -46,7 +46,7 @@ def run_hook(dirs, path, tool="Write", root="set", cwd=None, scratch=True, raw=N
 
 @pytest.mark.parametrize("rel", [
     "tests/test_x.py", "web/login.spec.ts", "tests/conftest.py", "tests/fixtures/plan.md",
-    "qa-results/r/notes.md", "qa-results/r/qa.md", "explore-results/r/charters.json",
+    "qa-results/r/notes.md", "qa-results/r/qa.md",
 ])
 def test_allowed_inside_the_repo(dirs, rel):
     assert run_hook(dirs, dirs.repo / rel) == (0, "")
@@ -57,7 +57,7 @@ def test_notebook_edit_of_a_test_is_allowed(dirs):
 
 
 def test_temp_and_scratchpad_are_allowed(dirs):
-    assert run_hook(dirs, dirs.tmp / "work/triage.md") == (0, "")
+    assert run_hook(dirs, dirs.tmp / "work/notes.md") == (0, "")
     assert run_hook(dirs, dirs.scratch / "notes.txt") == (0, "")
 
 

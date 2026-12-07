@@ -143,7 +143,7 @@ def test_model_per_job():
                                             "docs-updater")} == {
         "plan-reviewer": "opus", "rules-reviewer": "opus", "verifier": "sonnet",
         "docs-updater": "sonnet"}
-    assert all(models[name] == "opus" for name in ("dev", "spec", "small-change", "explore", "qa",
+    assert all(models[name] == "opus" for name in ("dev", "spec", "small-change", "qa",
                                                    "test-change", "plan-change"))
     assert models["build-change"] == "sonnet"  # it executes a plan already approved
 
@@ -239,16 +239,6 @@ def test_rule_readers_start_without_claude_md():
     assert "with the Read tool, in every review" in text and "(read: " in text
 
 
-def test_triage_skill_only_runs_its_own_script():
-    text = (PLUGIN_ROOT / "skills/triage-failures/SKILL.md").read_text(encoding="utf-8")
-    meta = audit.parse_frontmatter(text)
-    allowed, disallowed = str(meta["allowed-tools"]), str(meta["disallowed-tools"])
-    assert {"Edit", "NotebookEdit"} <= {t.strip() for t in disallowed.split(",")}
-    assert "Write" not in allowed and "Bash(python *)" not in allowed
-    # The live probe: only the quoted form matches the quoted command SKILL.md shows.
-    assert 'Bash(python "${CLAUDE_SKILL_DIR}/scripts/triage.py" *)' in allowed
-
-
 MCP_PREFIX = "mcp__plugin_agentic-sdlc_playwright"
 # Tools that send local files out, run code or reach past the page always ask first.
 MCP_ALWAYS_ASK = ("browser_file_upload", "browser_evaluate", "browser_run_code",
@@ -274,82 +264,17 @@ def test_skills_preapprove_only_named_browser_tools():
         assert MCP_PREFIX not in entries, path  # the whole server
 
 
-def test_browser_skills_never_preapprove_edits():
-    for name in ("explore", "e2e-suite"):
-        meta = audit.parse_frontmatter((PLUGIN_ROOT / f"skills/{name}/SKILL.md").read_text(
-            encoding="utf-8"))
-        allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
-        assert not allowed & {"Edit", "Write", "NotebookEdit"}, name
-    explore = audit.parse_frontmatter((PLUGIN_ROOT / "skills/explore/SKILL.md").read_text(
+def test_browser_skill_never_preapproves_edits():
+    meta = audit.parse_frontmatter((PLUGIN_ROOT / "skills/e2e-suite/SKILL.md").read_text(
         encoding="utf-8"))
-    assert explore["disable-model-invocation"] is True  # it acts on a live app
-    assert {"Edit", "NotebookEdit"} <= {t.strip() for t in explore["disallowed-tools"].split(",")}
+    allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
+    assert not allowed & {"Edit", "Write", "NotebookEdit"}
 
 
 def test_no_agent_gets_browser_tools():
     for path, meta in _components():
         if path.parent.name == "agents":
             assert "mcp__" not in str(meta.get("tools", "")), path.name
-
-
-EXPLORE = PLUGIN_ROOT / "skills/explore"
-
-
-def test_explore_payloads_never_open_a_dialog():
-    # A dialog stalls the browser tools until something closes it.
-    for name in ("SKILL.md", "reference.md"):
-        text = (EXPLORE / name).read_text(encoding="utf-8")
-        assert not re.search(r"\b(alert|confirm|prompt)\(", text), name
-
-
-def test_explore_preapproves_dialog_handling():
-    meta = audit.parse_frontmatter((EXPLORE / "SKILL.md").read_text(encoding="utf-8"))
-    allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
-    assert f"{MCP_PREFIX}__browser_handle_dialog" in allowed
-
-
-def test_explore_heuristics_are_numbered():
-    text = (EXPLORE / "reference.md").read_text(encoding="utf-8")
-    assert all(f"**H-{n} " in text for n in range(1, 10))
-    assert "| Charter | Source | Status | Heuristics | Notes |" in text
-
-
-def test_explore_runs_on_opus():
-    meta = audit.parse_frontmatter((EXPLORE / "SKILL.md").read_text(encoding="utf-8"))
-    assert meta.get("model") == "opus"
-
-
-def test_explore_report_gate_is_wired():
-    entries = json.loads((PLUGIN_ROOT / "hooks/hooks.json").read_text(
-        encoding="utf-8"))["hooks"]["PreToolUse"]
-    [entry] = [e for e in entries if e["matcher"] == "Write"]
-    [hook] = entry["hooks"]
-    assert hook["command"] == 'python "${CLAUDE_PLUGIN_ROOT}/hooks/explore_report_gate.py"'
-    assert (PLUGIN_ROOT / "hooks/explore_report_gate.py").is_file()
-    assert (EXPLORE / "scripts/explore_check.py").is_file()  # the hook's one dependency
-
-
-def test_explore_runs_only_its_check_script():
-    text = (EXPLORE / "SKILL.md").read_text(encoding="utf-8")
-    allowed = str(audit.parse_frontmatter(text)["allowed-tools"])
-    command = '"${CLAUDE_SKILL_DIR}/scripts/explore_check.py"'
-    for tool in ("Bash", "PowerShell"):
-        for python in ("python", "python3"):
-            assert f"{tool}({python} {command} *)" in allowed, (tool, python)
-    assert "Bash(python *)" not in allowed and "Write" not in allowed
-    body = text.split("---", 2)[2]
-    for form in ("<run> --design <file>", "<run> --file <file>", "<run> --coverage", "<run>`",
-                 "<run> --scope"):
-        assert f"python {command} {form}" in body, form
-
-
-def test_explore_scopes_to_the_change_unless_all():
-    text = (EXPLORE / "SKILL.md").read_text(encoding="utf-8")
-    hint = str(audit.parse_frontmatter(text)["argument-hint"])
-    assert "--all" in hint and "--base REF" in hint
-    for reason in ("not touched by the change", "outside the focus"):
-        assert f"`{reason}`" in text and f"`{reason}`" in (EXPLORE / "reference.md").read_text(
-            encoding="utf-8"), reason
 
 
 DEV = PLUGIN_ROOT / "skills/dev"
@@ -380,7 +305,7 @@ def test_dev_role_skill():
     assert meta["argument-hint"] == "[task, plan path or qa-results/ report]"
     assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
     assert meta["description"].startswith("Acts as the team's senior engineer")
-    for name in ("small-change", "plan-change", "spec", "triage-failures", "docs-setup"):
+    for name in ("small-change", "plan-change", "spec", "docs-setup"):
         assert f"Load `agentic-sdlc:{name}` with the Skill tool" in body, name
     for command in ("`/agentic-sdlc:build-change <plan path>`",
                     "`/agentic-sdlc:commit <one-line summary>`", "[reference.md](reference.md)",
@@ -498,17 +423,20 @@ def test_every_component_has_a_best_practices_row():
     assert not missing, f"no docs/BEST_PRACTICES.md row names: {missing}"
 
 
-# Written before the sources rule; plans are intent docs and are not edited afterwards.
-PLANS_BEFORE_SOURCES_RULE = {"b1-spec-feeds-the-plan.md", "findings-batch-1.md",
-                             "playwright-mcp-explore-e2e.md",
-                             "verifier-pipes-and-gate2-plans.md"}
+def test_every_best_practice_row_names_an_enforcer():
+    # AGENTS.md: a practice gets a row only when something enforces it; "manual" alone is not.
+    rows = [line for line in (ROOT / "docs/BEST_PRACTICES.md").read_text(
+        encoding="utf-8").splitlines() if line.startswith("| ") and not line.startswith(
+            "| Practice ")]
+    bare = [row for row in rows if row.rstrip(" |").rsplit("|", 1)[1].strip().lower()
+            in ("", "manual")]
+    assert rows and not bare, bare
 
 
 def test_component_plans_have_a_sources_section():
     component = re.compile(r"plugins/agentic-sdlc/(agents|skills|hooks)/")
     missing = [p.name for p in sorted((ROOT / "docs/plans").glob("*.md"))
-               if p.name not in PLANS_BEFORE_SOURCES_RULE
-               and component.search(text := p.read_text(encoding="utf-8"))
+               if component.search(text := p.read_text(encoding="utf-8"))
                and not re.search(r"^## Sources\s*$", text, re.MULTILINE)]
     assert not missing, f"plans that change a component need ## Sources (AGENTS.md): {missing}"
 
@@ -550,8 +478,7 @@ def test_qa_role_skill():
     assert meta["argument-hint"] == "[task, or a plan path]"
     assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
     assert _hook_commands_in(raw) == [SCOPE_HOOK]
-    for needle in ("test-change", "e2e-suite", "triage-failures", "/agentic-sdlc:explore",
-                   "reference.md"):
+    for needle in ("test-change", "e2e-suite", "reference.md"):
         assert needle in body, needle
 
 

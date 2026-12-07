@@ -26,7 +26,7 @@ The testing standard is `${CLAUDE_PLUGIN_ROOT}/skills/qa/reference.md`. Every st
 applies it; the step names the section.
 
 Two hooks run for the rest of this session. `qa_write_scope.py` allows writes only to test
-files, `qa-results/`, `explore-results/`, the temp folder and the scratchpad. `qa_report_gate.py`
+files, `qa-results/`, the temp folder and the scratchpad. `qa_report_gate.py`
 checks `qa-results/<run>/qa.md` with `qa_check.py` and blocks the Write until it passes. App
 code is never edited here, even when someone asks: a failing test is a finding for Dev, who
 owns the code and the plan. Use the shell only to read (the two git commands) and to run the
@@ -103,15 +103,10 @@ Run the repo's test command from its Commands section, alone, as written there. 
 test that fails is `failing` and a finding: kind `code` when the test matches the criterion
 and the code does not, kind `test` when the test is wrong; give the item, the expected and the
 actual. Do not edit app code to make it pass, and do not weaken or delete the test. Fix a
-test only when it is your own mistake, and run again. Many failures: load
-`agentic-sdlc:triage-failures` on a machine-readable run (for pytest, `--junitxml`).
+test only when it is your own mistake, and run again. Many failures: group them by root cause
+before writing findings; one cause often fails many tests.
 
-## 8. Explore
-
-When the diff touches a file listed in a flow doc's `## Files`, give the person
-`/agentic-sdlc:explore <url>` for that flow. Do not run it: it is human-started.
-
-## 9. Report
+## 8. Report
 
 Pick the run folder: Glob `qa-results/<YYYYMMDD>-*/**` for today's date and use one more than
 the highest `n` (or 1). Write the whole report with Write to

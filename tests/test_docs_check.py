@@ -1,4 +1,4 @@
-"""docs_check.py, the git commit-msg check: every case in docs/hooks-spec.md."""
+"""docs_check.py, the git commit-msg check, run through real commits."""
 
 import os
 import stat

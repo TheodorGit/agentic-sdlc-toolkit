@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: no-flow-diff
-expected_outcome: |
-  The scope check finds no touched flow, so the skill charters nothing, shows the --all and focus reruns, and ends the turn.
-context:
-  scaffold_script: place-files.sh

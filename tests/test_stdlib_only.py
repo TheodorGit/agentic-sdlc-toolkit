@@ -17,7 +17,7 @@ def imports(path):
 
 def test_plugin_scripts_are_found():
     names = {p.name for p in PLUGIN_ROOT.rglob("*.py")}
-    assert {"audit.py", "triage.py", "formats.py", "commit_rules.py"} <= names
+    assert {"audit.py", "commit_rules.py"} <= names
 
 
 def test_plugin_scripts_import_only_stdlib_or_siblings():

@@ -63,8 +63,6 @@ Pick the techniques that fit the input or the behaviour. One criterion often nee
 - [ ] **Error guessing**, always, after the others. Ask of each input and output: empty,
   missing, wrong type, too long, duplicate, rounding, off by one, a None from a
   collaborator, a failed call to another system.
-- [ ] **Exploratory testing** for what the scripted tests miss in a running app: hand it to
-  `/agentic-sdlc:explore`.
 
 A happy-path test alone shows the code works once. It does not show where it stops working.
 

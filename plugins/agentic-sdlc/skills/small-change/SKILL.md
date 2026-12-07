@@ -95,8 +95,7 @@ user may want the edit. Exit 2 means it could not measure: say why and stop.
 
 Run each check the repo's Commands section lists (tests, lint, type checks), one command at a
 time and unpiped, so each exit code is the check's own. On a failure, stop: show the failing
-lines and suggest `/agentic-sdlc:triage-failures` on a machine-readable run (for pytest,
-`--junitxml`). Fixing it here would turn a small change into an open-ended one. When the repo
+lines. Fixing it here would turn a small change into an open-ended one. When the repo
 documents no local checks, say that this is a gap in its SDLC and go on.
 
 ## 7. Report

@@ -25,13 +25,16 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 - A component (agent, skill, hook) is not done until it has been triggered in a real
   session and the result is written in `docs/verification-log.md`: command, outcome,
   pass or fail. Unit tests alone do not count.
-- Every hook script has tests in `tests/` that pipe hook JSON into it.
+- Every hook script has tests in `tests/` that pipe hook JSON into it. A hook reads stdin as
+  UTF-8 bytes (`errors="replace"`); blocks with exit 2 and a short how-to-fix reason on stderr,
+  or with decision JSON on exit 0, never both; and fails open: bad input or an unexpected error
+  exits 0 with a one-line `<script name>:` note on stderr.
 - A rule here that a script can check gets a test in `tests/`; don't leave it to review alone.
 - A plan that adds an agent, skill or hook, or a new practice to one, cites the official docs
   it follows under `## Sources`: Anthropic's docs for the feature, the vendor's docs for its
-  domain, or an established practice where neither exists. Each new practice gets a row in
-  `docs/BEST_PRACTICES.md` ("project rule" when no outside doc covers it). A fix cites none:
-  its `## Sources` says `None: a fix`.
+  domain, or an established practice where neither exists. A practice gets a row in
+  `docs/BEST_PRACTICES.md` only when an audit check, hook, script, test or component enforces it.
+  A fix cites none: its `## Sources` says `None: a fix`.
 - Every skill, new or rebuilt, is built with Anthropic's skill-creator skill
   (`anthropic-skills:skill-creator`) and its eval loop. Iterations use cheap eval prompts; a full
   run of the skill's real task is the live run the first rule asks for.
@@ -45,13 +48,16 @@ installs ship only that folder, never tests, docs or this file. `docs/INDEX.md` 
 
 ## Docs
 - Reference docs say what the project does now and change with the code: `README.md`,
-  `plugins/agentic-sdlc/README.md`, `docs/INDEX.md`, `docs/AI_SDLC.md`,
-  `docs/BEST_PRACTICES.md`, `docs/claude-code-commands.md` and `docs/hooks-spec.md`.
+  `plugins/agentic-sdlc/README.md`, `docs/INDEX.md`, `docs/AI_SDLC.md` and
+  `docs/BEST_PRACTICES.md`.
 - Rules say how work is done: `AGENTS.md` and `CLAUDE.md`.
 - Intent docs say what was decided and why, before the code: `docs/plans/`. They describe a
-  target and are not edited to match the code after the commit that built them.
-- Logs record what happened: add a new entry rather than rewrite an old one; a note added to
-  an old entry, such as its cause or its fix, is fine. `docs/verification-log.md`.
+  target and are not edited to match the code; once the change is pushed the plan is deleted
+  (git keeps it).
+- The log `docs/verification-log.md` holds each component's latest live run: a new run replaces
+  the rows it supersedes (git keeps the older ones). A row may cover several components, or one
+  mode of a component. A finding no run has closed goes under its Open findings heading until
+  a run closes it.
 
 ## Style
 - Plain ASCII in code. No em dashes in code or commit messages.

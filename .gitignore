@@ -21,9 +21,8 @@ __pycache__/
 # Git Bash crash dumps (Windows)
 *.stackdump
 
-# Playwright MCP snapshots, explore runs and QA runs
+# Playwright MCP snapshots and QA runs
 .playwright-mcp/
-explore-results/
 qa-results/
 
 # Reviews of findings from other projects: they name those projects, so they stay local

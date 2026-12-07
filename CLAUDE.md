@@ -12,10 +12,6 @@
   Administrator PowerShell.
   After the push, check the CI run (`gh run list --limit 1`, then `gh run view <id> --log-failed`
   if it failed); a push is not done until its run is green.
-- Agent teams are experimental and NOT enabled in `.claude/settings.json`: while the flag is
-  on, every subagent call launches as a teammate instead, which changes how the reviewers
-  run. `teammateMode` is set to in-process in settings.
 - Use acceptEdits, not auto mode, for writes under `plugins/agentic-sdlc/` while the session
   loads it with `--plugin-dir`: auto mode has refused such writes with "no verdict", even with
-  an exact-path allow rule, while the same write passed with the plugin not loaded (probe in
-  `docs/verification-log.md`).
+  an exact-path allow rule, while the same write passed with the plugin not loaded (an open finding in `docs/verification-log.md`).

@@ -1,7 +1,7 @@
 ---
 name: e2e-suite
 description: Writes Playwright end-to-end tests to Playwright's best practices, taking every locator from a live accessibility snapshot of the running app through the plugin's Playwright MCP server, or reviews an existing suite against the same checklist. A bundled lint script catches fixed waits, brittle selectors, forced clicks, manual assertions and literal passwords. Use when asked to write, add, fix or review browser or e2e tests.
-argument-hint: "[write|review] [flow, spec item, explore finding or test path]"
+argument-hint: "[write|review] [flow, spec item, bug report or test path]"
 allowed-tools: Read, Glob, Grep, Bash(python "${CLAUDE_SKILL_DIR}/scripts/e2e_lint.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/e2e_lint.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/e2e_lint.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/e2e_lint.py" *), mcp__plugin_agentic-sdlc_playwright__browser_snapshot, mcp__plugin_agentic-sdlc_playwright__browser_navigate, mcp__plugin_agentic-sdlc_playwright__browser_navigate_back, mcp__plugin_agentic-sdlc_playwright__browser_click, mcp__plugin_agentic-sdlc_playwright__browser_type, mcp__plugin_agentic-sdlc_playwright__browser_fill_form, mcp__plugin_agentic-sdlc_playwright__browser_select_option, mcp__plugin_agentic-sdlc_playwright__browser_press_key, mcp__plugin_agentic-sdlc_playwright__browser_find, mcp__plugin_agentic-sdlc_playwright__browser_console_messages, mcp__plugin_agentic-sdlc_playwright__browser_network_requests
 ---
 
@@ -39,7 +39,7 @@ when the rest names existing test files, else `write`.
 
 1. Read what the tests must prove: the acceptance criteria and UI contract of the spec, or of
    the plan in `docs/plans/` when the change has no spec, the flow
-   doc, an e2e coverage doc if the repo has one, or the explore finding (its steps,
+   doc, an e2e coverage doc if the repo has one, or the bug report (its steps,
    expected and actual).
 2. Start the app if it is not running: give the documented command and run it only if the
    user says to. Walk each test's flow with the browser tools, calling `browser_snapshot`
@@ -52,8 +52,8 @@ when the rest names existing test files, else `write`.
    locator or say why the CSS one stays.
 5. Run the new tests with the documented command, twice, each run as its own command with no
    pipe or redirect added (`| tail`, `| head`, `2>&1`, `> file`): a pipe reports the last
-   command's exit code, not the tests', and the tool already shortens long output. A test written for an explore
-   finding must fail on the current code: show the failing assertion. Every other test must
+   command's exit code, not the tests', and the tool already shortens long output. A test written for a reported
+   bug must fail on the current code: show the failing assertion. Every other test must
    pass both runs. A test that passes once and fails once is flaky: fix it, don't retry it.
 
 ## 3. Review mode

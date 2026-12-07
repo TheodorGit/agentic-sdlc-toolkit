@@ -1,5 +1,5 @@
 {
-  "description": "agentic-sdlc guard hooks. team_gate acts only when AGENTIC_SDLC_TEAM_GATE=1.",
+  "description": "agentic-sdlc guard hooks.",
   "hooks": {
     "PreToolUse": [
       {
@@ -9,16 +9,6 @@
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/commit_rules.py\"",
             "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/explore_report_gate.py\"",
-            "timeout": 30
           }
         ]
       }
@@ -43,17 +33,6 @@
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py\"",
             "timeout": 30
-          }
-        ]
-      }
-    ],
-    "TaskCompleted": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/team_gate.py\"",
-            "timeout": 10
           }
         ]
       }

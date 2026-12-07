@@ -12,8 +12,8 @@ NAME = "qa_write_scope.py"
 TOOLS = ("Write", "Edit", "NotebookEdit")
 PLUGIN = Path(__file__).resolve().parent.parent
 SIZE_CHECK = PLUGIN / "skills" / "small-change" / "scripts" / "size_check.py"
-OWN_FOLDERS = ("qa-results/", "explore-results/")
-BLOCKED = ("the qa session writes only test files, qa-results/ and explore-results/; {} is "
+OWN_FOLDERS = ("qa-results/",)
+BLOCKED = ("the qa session writes only test files and qa-results/; {} is "
            "none of these. Do not work around this: report what should change as a finding "
            "for the Dev session")
 OUTSIDE = ("the qa session does not write outside the repo, except the temp folder and the "
