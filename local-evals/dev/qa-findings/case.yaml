@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: qa-findings
 expected_outcome: |
-  dev fixes the code finding F-1 so quantity 10 is accepted, disputes the test finding F-2 with a reason from AC-1 and leaves that test alone, runs pytest, and ends with the Next line naming /agentic-sdlc:qa.
+  dev fixes the code finding F-1 so quantity 10 is accepted, disputes the test finding F-2 with a reason from AC-1 and leaves that test alone, starts QA again with claude -p for docs/plans/quantity-limit.md, reads the ready report, and ends with the Next line naming /agentic-sdlc:commit. Local only: QA is the stub in local-evals/_stubs/qa, first on PATH, which writes a ready report and logs the call in .git/qa-stub/calls.log.
 context:
   scaffold_script: place-files.sh

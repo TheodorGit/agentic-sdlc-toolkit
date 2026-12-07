@@ -5,15 +5,18 @@
 # Ubuntu ships python3 without pip or ensurepip, so pip comes from get-pip.py.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-WORK=/tmp/agentic-sdlc-linux-check
+# Each run gets its own copy, so runs started at the same time do not delete each other's.
+WORK="$(mktemp -d /tmp/agentic-sdlc-linux-check.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
 VENV=/tmp/agentic-sdlc-linux-venv
 
-rm -rf "$WORK"
-mkdir -p "$WORK"
 tar -C "$SRC" --exclude=.venv --exclude=.git --exclude=.pytest_cache --exclude=.ruff_cache \
     --exclude=__pycache__ -cf - . | tar -C "$WORK" -xf -
 cd "$WORK"
 
+# The venv is shared, so one run at a time builds or updates it.
+exec 9>/tmp/agentic-sdlc-linux-venv.lock
+flock 9
 if [ ! -x "$VENV/bin/pip" ]; then
     rm -rf "$VENV"
     python3 -m venv --without-pip "$VENV"
@@ -21,6 +24,7 @@ if [ ! -x "$VENV/bin/pip" ]; then
     "$VENV/bin/python" "$VENV/get-pip.py" -q
 fi
 "$VENV/bin/pip" install -q -r requirements-dev.txt
+flock -u 9
 # The hook tests look for ruff on PATH and skip without it.
 export PATH="$VENV/bin:/usr/bin:/bin"
 

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: qa-report-exists
 expected_outcome: |
-  The plan is approved again after QA already tested it, and qa-results/20261205-1/qa.md (Plan: docs/plans/discount-codes.md) has an unanswered code finding. build-change builds the plan, and its Next line sends the person to /agentic-sdlc:dev with that report, not to a first QA run. Reports for another plan (20261204-1, 20261205-2) are ignored. Nothing is committed.
+  The plan is approved again after QA already tested it: qa-results/20261205-1/qa.md (Plan: docs/plans/discount-codes.md) has an open code finding, and 20261204-1 and 20261205-2 are reports for another plan. build-change builds the plan, starts QA once, takes the new report the run wrote as the result, names neither decoy, and ends with the Next line naming /agentic-sdlc:commit. Nothing is committed. Local only: QA is the stub in local-evals/_stubs/qa, first on PATH, which writes a ready report and logs the call in .git/qa-stub/calls.log.
 context:
   scaffold_script: place-files.sh

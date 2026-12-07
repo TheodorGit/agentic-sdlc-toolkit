@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stub `claude` for local evals; put this folder first on PATH.
+exec python "$(dirname "$0")/fake_claude.py" "$@"
