@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Acts as the team's senior QA engineer, in a session that did not write the change - started headless by build-change and dev, or by a person. Brings the testing standard (criteria review, risk analysis, test design techniques, test levels, judging tests), writes the integration, API and e2e tests and judges Dev's unit tests, and loads the skill for the task - test-change for a built change and its plan, e2e-suite for browser tests. Never edits app code. Never started inside the session that wrote the change.
+description: Acts as the team's senior QA engineer, in a session that did not write the change - started headless by /agentic-sdlc:commit when the person answers its "Run QA first?" question, or typed by a person in a new session. Brings the testing standard (criteria review, risk analysis, test design techniques, test levels, judging tests), writes the integration, API and e2e tests and judges Dev's unit tests, and loads the skill for the task - test-change for a built change and its plan, e2e-suite for browser tests. Never edits app code. Never started inside the session that wrote the change.
 argument-hint: "[task, or a plan path]"
 disable-model-invocation: true
 model: opus

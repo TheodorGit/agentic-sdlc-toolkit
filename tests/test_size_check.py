@@ -110,7 +110,8 @@ def test_a_moved_file_shows_as_deleted(project):
 
 def test_agents_md_override(project):
     project.write("AGENTS.md", "## Rules\n- Small change limit: 1 code files, 20 lines "
-                               "(/agentic-sdlc:small-change splits anything bigger).\n")
+                               "(/agentic-sdlc:small-change sends anything bigger to a full "
+                               "plan).\n")
     project.stage().commit("Limit")
     project.write("a.py", "x = 1\n").write("b.py", "y = 2\n")
     code, out, _ = size(project.root)

@@ -8,9 +8,9 @@ does is in [the plugin README](../plugins/agentic-sdlc/README.md).
 | Set up the repo | `/agentic-sdlc:audit`, `templates/`, `/agentic-sdlc:docs-setup` | - |
 | Specify | `/agentic-sdlc:spec` | - |
 | Plan | `/agentic-sdlc:dev` loads `plan-change`; `plan-reviewer` | **Gate 1:** the person types `/agentic-sdlc:build-change <plan path>`; `plan_approval` holds every write outside `docs/plans/` until then, and again when the plan changes |
-| Small change | `/agentic-sdlc:small-change` (no spec or plan), then `/agentic-sdlc:commit` | No Gate 1; Gates 2 and 3 hold through `commit` |
-| Build | `/agentic-sdlc:build-change` (unit tests only); `lint_on_edit` | - |
-| QA | `/agentic-sdlc:qa` loads `test-change` in a headless session the build starts; it writes the integration, API and e2e tests (`/agentic-sdlc:e2e-suite write` for browser tests), judges the unit tests and runs every check; `qa_write_scope`, `qa_report_gate`. The build answers each finding and runs QA again, up to three runs | - |
+| Small change | `/agentic-sdlc:small-change` (a short plan, `plan-reviewer`; too big goes to `plan-change`), then `build-change` and `/agentic-sdlc:commit` | **Gate 1** as for a plan; Gates 2 and 3 hold through `commit` |
+| Build | `/agentic-sdlc:build-change` (unit tests for a planned change; the size check and the tests it wrote for a small one); `lint_on_edit` | - |
+| QA (optional) | `/agentic-sdlc:commit` asks "Run QA first?"; yes starts `/agentic-sdlc:qa` loading `test-change` in a headless session, which writes the integration, API and e2e tests (`/agentic-sdlc:e2e-suite write` for browser tests), judges the unit tests and runs every check; `qa_write_scope`, `qa_report_gate`. A report that is not `ready` stops the commit with a `/agentic-sdlc:dev <report>` line; no skips QA and Gate 2 says so | the person's answer |
 | Verify | `verifier`, skipped by `commit` when the newest QA report is `ready` and no file changed since it (`qa_fresh.py`) | - |
 | Review | `rules-reviewer`; `/agentic-sdlc:e2e-suite review` | - |
 | Docs | `docs-updater`, run by `commit` | reviewed at Gate 2 with the code |
@@ -27,13 +27,14 @@ flowchart LR
     G1 -- no --> P
     G1 -- yes --> B[build-change]
     SC[small-change] -- too big --> P
-    SC --> LC[local checks]
-    LC --> D
-    B --> Q["qa: test-change (headless session)"]
+    SC --> PR
+    B --> QQ{"commit: Run QA first?"}
+    QQ -- no --> D[docs-updater]
+    QQ -- yes --> Q["qa: test-change (headless session)"]
     Q -- not ready --> F[dev: fix QA findings]
-    F --> Q
+    F --> QQ
     F -- criteria finding --> P
-    Q -- ready --> D[docs-updater]
+    Q -- ready --> D
     D --> QF{"qa_fresh.py: ready QA run, nothing changed since?"}
     QF -- no --> V[verifier]
     QF -- yes --> R

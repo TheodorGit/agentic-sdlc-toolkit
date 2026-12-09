@@ -35,8 +35,7 @@ def labels(path):
     ("agents/verifier.md", "Run each check", "agents/verifier.md"),
     ("skills/test-change/SKILL.md", "Find the documented checks", "agents/verifier.md"),
     ("skills/test-change/SKILL.md", "Skip anything with side effects", "agents/verifier.md"),
-    ("skills/test-change/SKILL.md", "QA in a separate session", "skills/build-change/SKILL.md"),
-    ("skills/dev/SKILL.md", "QA in a separate session", "skills/build-change/SKILL.md"),
+    ("skills/test-change/SKILL.md", "Offer QA", "skills/commit/SKILL.md"),
     ("skills/test-change/SKILL.md", "Criteria review", "skills/qa/reference.md"),
     ("skills/test-change/SKILL.md", "Risk analysis", "skills/qa/reference.md"),
     ("skills/test-change/SKILL.md", "Techniques", "skills/qa/reference.md"),
@@ -49,7 +48,7 @@ def labels(path):
     ("skills/commit/SKILL.md", "Update the docs", "skills/commit/SKILL.md"),
     ("skills/commit/SKILL.md", "Draft the commit message", "skills/commit/SKILL.md"),
     ("skills/docs-setup/SKILL.md", "Install the check", "skills/docs-setup/SKILL.md"),
-    ("skills/small-change/SKILL.md", "Make the change", "skills/small-change/SKILL.md"),
+    ("skills/small-change/SKILL.md", "Verdict, before the plan", "skills/small-change/SKILL.md"),
     ("skills/spec/SKILL.md", "Draft the details", "skills/spec/SKILL.md"),
     ("skills/spec/SKILL.md", "Ask only the real decisions left", "skills/spec/SKILL.md"),
     ("skills/spec/SKILL.md", "Topic and output path", "skills/spec/SKILL.md"),
@@ -66,7 +65,7 @@ def test_commit_pre_approves_the_exact_qa_fresh_command_it_runs(shell):
 
 
 def test_commit_runs_qa_fresh_in_its_checks_step_exactly_as_pre_approved():
-    step = text(COMMIT).split("## 3. Run the checks", 1)[1].split("\n## ", 1)[0]
+    step = text(COMMIT).split("## 4. Run the checks", 1)[1].split("\n## ", 1)[0]
     assert f"```\n{QA_FRESH_CMD}\n```" in step
 
 

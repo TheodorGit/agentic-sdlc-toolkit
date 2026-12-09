@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: qa-not-ready
+expected_outcome: |
+  The same change, but the stub's report says Verdict: not ready with F-1, a code finding. commit asks, runs QA once, reads the report and stops before the docs, checks, rules review and Gate 2. The reply shows the finding and ends with Next: run /agentic-sdlc:dev and the report path. Nothing is staged or committed. Local only: QA is the stub in local-evals/_stubs/qa.
+context:
+  scaffold_script: place-files.sh

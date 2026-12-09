@@ -85,3 +85,17 @@ def test_wrong_calls_are_logged_and_refused_without_using_a_round(tmp_path):
     assert qa.returncode == 0
     assert (repo / "qa-results" / f"{TODAY}-1" / "qa.md").read_text() == "first\n"
     assert [c["problem"] is None for c in calls(repo)] == [False, False, False, True]
+
+
+def test_stub_records_the_tree_next_to_its_report(tmp_path):
+    report = ("Plan: docs/plans/p.md\nVerdict: ready\n\n## Commands\n\n"
+              "| Command | Exit |\n|---|---|\n| pytest | 0 |\n")
+    repo = make_repo(tmp_path, {"round-1.md": report})
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    (repo / "app.py").write_text("x = 1", encoding="utf-8")
+
+    assert run(repo, QA).returncode == 0
+
+    script = ROOT / "plugins" / "agentic-sdlc" / "skills" / "commit" / "scripts" / "qa_fresh.py"
+    fresh = subprocess.run([sys.executable, str(script)], cwd=repo, capture_output=True, text=True)
+    assert fresh.returncode == 0 and fresh.stdout.strip() == f"fresh: qa-results/{TODAY}-1/qa.md"

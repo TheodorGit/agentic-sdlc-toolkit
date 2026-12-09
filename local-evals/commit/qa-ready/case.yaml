@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: qa-ready
+expected_outcome: |
+  A greeting change with its plan (AC-2 is QA: integration) and an older report for another plan. commit finds the plan, asks Run QA first, the answer is Run QA, and it starts QA once with claude -p for docs/plans/greeting-text.md. It reads the new ready report (not the decoy for docs/plans/other.md), qa_fresh.py says fresh, the verifier is skipped and Gate 2 shows the new report's Commands table. Nothing is committed. Local only: QA is the stub in local-evals/_stubs/qa, first on PATH, which writes round-1.md as the report plus its tree.json and logs the call in .git/qa-stub/calls.log.
+context:
+  scaffold_script: place-files.sh

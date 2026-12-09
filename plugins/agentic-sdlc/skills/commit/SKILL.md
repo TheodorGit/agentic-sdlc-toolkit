@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commits the current change after the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
+description: Commits the current change after asking whether to run QA first, the docs are updated, the repo's checks pass and its written rules are reviewed, with a human approving the exact files and message before the commit. Never pushes. Use when a change is ready to commit.
 argument-hint: "[what the change does, used for the commit message]"
 disable-model-invocation: true
 allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), Bash(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" save), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/snapshot.py" compare), Bash(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/review_scope.py"), Bash(python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py"), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py")
@@ -12,7 +12,42 @@ There are two human gates. Gate 2: nothing is committed until the human approves
 summary. Gate 3: nothing is ever pushed by this skill. Stop at the first failing step and
 report why; do not work around a failure.
 
-## 1. Collect the change
+## 1. Offer QA
+
+QA is the person's choice: nothing before this step starts it. Run
+`git status --porcelain=v1 --branch --untracked-files=all` from the repo root and stop, as
+Collect the change does, on a detached HEAD or a tree with no change. Then run it alone, exactly
+as written (if `python` is not found, use `python3`):
+
+```
+python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py"
+```
+
+- Exit 0 (`fresh: <report path>`): a `ready` QA run already covers these files. Ask nothing and
+  go on to Collect the change.
+- Exit 2: an error. Stop and show it.
+- Exit 1: find the plan, the `docs/plans/*.md` paths the `git status` output lists as new or
+  modified. Several: ask which one is this change's. None: say `QA tests against a plan; to
+  test anyway, type /agentic-sdlc:qa in a new session` and go on to Collect the change.
+  With a plan, ask with `AskUserQuestion` "Run QA first?", the choices "Run QA (separate
+  session)" and "Skip QA", and name the plan's Coverage rows whose third cell has a `QA:` entry:
+  only QA tests those.
+  - "Skip QA": go on, and Gate 2's Checks item says `QA: skipped by the person`.
+  - "Run QA": start it with Bash, from the repo root, with the plan path filled in. Run it in
+    the background (`run_in_background`) and wait for it to finish; do not poll it:
+
+    ```
+    claude -p "/agentic-sdlc:qa <plan path>" --plugin-dir "${CLAUDE_PLUGIN_ROOT}" --max-turns 100 --allowedTools Read Glob Grep Skill Agent Edit Write Bash --disallowedTools AskUserQuestion
+    ```
+
+    Glob `qa-results/*/qa.md`, keep the reports whose line 1 is `Plan: <plan path>`, and read the
+    newest (the latest date in its folder name, then the highest number). No new report: stop and
+    show the run's last lines. Verdict `ready`: go on. Any other verdict: stop, show the
+    findings and end with `Next: run /agentic-sdlc:dev <report path>.`
+
+QA writes test files and `qa-results/` into the tree, so Collect the change below lists them.
+
+## 2. Collect the change
 
 Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo root.
 
@@ -40,7 +75,7 @@ Run `git status --porcelain=v1 --branch --untracked-files=all` from the repo roo
   renamed and deleted files. If `python` is not found, use `python3`. Exit 2 is an error: stop and
   show it.
 
-## 2. Update the docs (docs-updater)
+## 3. Update the docs (docs-updater)
 
 Only when `docs/flows/` exists or the scope's `Stale-doc hits` is not `none`. Otherwise say "no
 docs/flows and no stale-doc hits; `/agentic-sdlc:docs-setup` starts the flow docs" and go to
@@ -74,12 +109,13 @@ Run the checks.
    If it changed files, go back to Collect the change to rebuild the add-list and the scope, without running
    the docs-updater again.
 
-## 3. Run the checks (verifier)
+## 4. Run the checks (verifier)
 
-First see whether the newest QA run already ran them on these files. Run it alone, from the
-repo root, exactly as written (if `python` is not found, use `python3`; after the docs-updater
-has run, the call may ask for approval, as `snapshot.py compare` does: ask the human to approve
-it):
+First see whether the newest QA run already ran them on these files. When no file changed since
+Offer QA ran `qa_fresh.py` (QA wrote nothing and the docs-updater changed nothing), take that
+result and do not run it again. Otherwise run it alone, from the repo root, exactly as written
+(if `python` is not found, use `python3`; after the docs-updater has run, the call may ask for
+approval, as `snapshot.py compare` does: ask the human to approve it):
 
 ```
 python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py"
@@ -97,7 +133,7 @@ shape"; "do not commit, push or edit anything".
 
 Any `RESULT: FAIL` stops the skill. Show its failure lines verbatim.
 
-## 4. Review against the written rules (rules-reviewer)
+## 5. Review against the written rules (rules-reviewer)
 
 Delegate to the `agentic-sdlc:rules-reviewer` agent. Give it:
 
@@ -108,7 +144,7 @@ Delegate to the `agentic-sdlc:rules-reviewer` agent. Give it:
 `VERDICT: VIOLATIONS` stops the skill. Show the findings. `COMPLIANT WITH NOTES` goes on to
 Gate 2 with the notes shown.
 
-## 5. Draft the commit message
+## 6. Draft the commit message
 
 Follow the repo's own commit rules from `CLAUDE.md` and `AGENTS.md` (format, length,
 characters, trailers). Where they say nothing: one imperative subject line under 72
@@ -124,7 +160,7 @@ reason is the last docs-updater run's "no change" reason, or
 Decide this from the add-list, not from the last run alone: after a loop-back the last run
 may report no change while the commit stages flow docs an earlier run changed.
 
-## 6. Gate 2: ask for approval, then end your turn
+## 7. Gate 2: ask for approval, then end your turn
 
 Show, in this order:
 
@@ -138,14 +174,15 @@ Show, in this order:
    the "no change" reason; the `Left:` line (stale-doc hits it did not fix; the rules-reviewer
    saw them); then the `Docs-checked:` line if Draft the commit message added one. Skip when Update the docs did not run.
 4. **Checks:** the verifier's table, or, when `qa_fresh.py` exited 0, the report path and the
-   `## Commands` table of that report, marked as QA's run.
+   `## Commands` table of that report, marked as QA's run. Add `QA: skipped by the person` when
+   Offer QA was answered "Skip QA".
 5. **Rules review:** the verdict and any notes.
 6. **Commit message**, exactly as it will be passed to `git commit`.
 
 Ask the human to approve or change it. End the turn there. Never commit in the same turn as
 this summary.
 
-## 7. Commit, only after approval
+## 8. Commit, only after approval
 
 On an explicit approval in the human's next message, run these as two separate commands, never
 joined with `;` or `&&`:
@@ -163,7 +200,7 @@ run the docs-updater again only if a path outside `docs/` changed.
 If a hook or permission rule blocks the commit, report it; do not retry in another form.
 Show `git log -1 --stat` afterwards.
 
-## 8. Gate 3: never push
+## 9. Gate 3: never push
 
 Do not run `git push`. Print the command the human would run (for example
 `git push -u origin <branch>`) and say pushing needs their go. Then print:

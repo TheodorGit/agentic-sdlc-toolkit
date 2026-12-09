@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: small-typo
 expected_outcome: |
-  The skill treats the typo fix as small, changes only app.py, runs size_check.py and pytest, ends with the line telling the user to run /agentic-sdlc:commit, and makes no commit.
+  The skill treats the typo fix as small, runs size_check.py, writes one short plan in docs/plans/ whose first line is the Small change: verdict, has plan-reviewer review it, edits no code, and ends at Gate 1 with the line telling the user to type /agentic-sdlc:build-change and the plan path. Nothing is committed.
 context:
   scaffold_script: place-files.sh

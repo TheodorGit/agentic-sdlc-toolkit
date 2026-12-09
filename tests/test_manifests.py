@@ -185,7 +185,7 @@ def test_commit_adds_alone_and_skips_staged_rename_old_paths():
     def section(n):
         return " ".join(body.split(f"## {n}.", 1)[1].split("\n## ", 1)[0].split())
 
-    collect, step7 = section(1), section(7)
+    collect, step7 = section(2), section(8)
     assert "`R` in the index column" in collect and "only the new path goes in" in collect
     assert "never joined with `;` or `&&`" in step7
     assert "on its own. If it exits non-zero, stop" in step7
@@ -285,7 +285,6 @@ APPROVAL_HOOK = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py"'
 QA_RUN = ('claude -p "/agentic-sdlc:qa <plan path>" --plugin-dir "${CLAUDE_PLUGIN_ROOT}" '
           "--max-turns 100 --allowedTools Read Glob Grep Skill Agent Edit Write Bash "
           "--disallowedTools AskUserQuestion")
-QA_STEP = "`## 3. QA in a separate session` of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md`"
 COMMIT_NEXT = "`Next: run /agentic-sdlc:commit <one-line summary>.`"
 GIT_WRITES = ("git add", "git commit", "git push")
 
@@ -311,10 +310,10 @@ def test_dev_role_skill():
                     "`/agentic-sdlc:commit <one-line summary>`", "[reference.md](reference.md)",
                     "## Fixing QA findings"):
         assert command in body, command
-    assert "open a new session" not in body  # QA is started headless, not handed to the person
+    assert "open a new session" not in body  # QA starts at the commit or by a typed command
     fixing = body.split("## Fixing QA findings", 1)[1].split("\n## ", 1)[0]
     for kind in ("`code`", "`test`", "`criteria`", "`gap`", "agentic-sdlc:plan-change",
-                 QA_STEP, COMMIT_NEXT, "Do not run the repo's checks"):
+                 COMMIT_NEXT, "Do not run the repo's full checks", "Start no QA run"):
         assert kind in fixing, kind
     _forbids_git_writes(body)
 
@@ -356,14 +355,20 @@ def test_build_change_task_skill():
     assert meta["name"] == "build-change" and meta["model"] == "sonnet"
     assert str(meta["disable-model-invocation"]).lower() == "true"  # typing it is the approval
     assert meta["argument-hint"] == "[plan path]"
-    assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {"Read", "Glob", "Grep"}
+    assert {e.strip() for e in str(meta["allowed-tools"]).split(",")} == {
+        "Read", "Glob", "Grep"} | {f"{tool}({python} {SIZE_CHECK_PLUGIN})" for tool in (
+            "Bash", "PowerShell") for python in ("python", "python3")}
     assert _hook_commands_in(raw) == [APPROVAL_HOOK]
-    # The build starts QA headless and answers its findings; the person's gate is the commit.
-    for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md", QA_RUN, "run_in_background",
-                   "`qa-results/*/qa.md`", "`Plan: <plan path>`", "Do not run the repo's checks",
-                   "${CLAUDE_PLUGIN_ROOT}/skills/dev/SKILL.md", "Stop after three QA runs",
-                   COMMIT_NEXT):
-        assert needle in body, needle
+    # No QA run: the commit offers it. The build measures a small change and runs its own tests.
+    flat_body = " ".join(body.split())
+    for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md", f"python {SIZE_CHECK_PLUGIN}",
+                   "starts `Small change:`", '"Keep the edit"',
+                   "The repo's full checks run once, at the commit", COMMIT_NEXT):
+        assert needle in flat_body, needle
+    assert "starts no QA run" in " ".join(str(meta["description"]).split())
+    for gone in ("claude -p", "run_in_background", "QA in a separate session",
+                 "Stop after three QA runs"):
+        assert gone not in body, gone
     assert "open a new session" not in body
     _forbids_git_writes(body)
 
@@ -381,6 +386,8 @@ def test_plan_approval_is_wired():
 
 SMALL = PLUGIN_ROOT / "skills/small-change"
 SIZE_CHECK = '"${CLAUDE_SKILL_DIR}/scripts/size_check.py"'
+SIZE_CHECK_PLUGIN = '"${CLAUDE_PLUGIN_ROOT}/skills/small-change/scripts/size_check.py"'
+PLAN_CHECK_PLUGIN = '"${CLAUDE_PLUGIN_ROOT}/skills/plan-change/scripts/plan_check.py"'
 
 
 def test_small_change_never_commits():
@@ -389,24 +396,82 @@ def test_small_change_never_commits():
     text = (SMALL / "SKILL.md").read_text(encoding="utf-8")
     meta = audit.parse_frontmatter(text)
     assert "disable-model-invocation" not in meta  # Claude may start it: it never commits
-    assert meta.get("model") == "opus"  # it judges size and slices before it edits
+    assert meta.get("model") == "opus"  # it judges the size before it plans
     allowed = {e.strip() for e in str(meta["allowed-tools"]).split(",")}
     expected = {"Read", "Glob", "Grep", "Bash(git status --porcelain)",
                 "PowerShell(git status --porcelain)"}
     expected |= {f"{tool}({python} {SIZE_CHECK} *)" for tool in ("Bash", "PowerShell")
                  for python in ("python", "python3")}
+    expected |= {f"{tool}({python} {PLAN_CHECK_PLUGIN} *)" for tool in ("Bash", "PowerShell")
+                 for python in ("python", "python3")}
     assert allowed == expected
     assert not [e for e in allowed if re.search(r"\b(add|commit|push)\b", e)]
     body = text.split("---", 2)[2]
     assert "/agentic-sdlc:commit" in body and f"python {SIZE_CHECK}" in body
+    _forbids_git_writes(body)
 
 
-def test_small_change_reads_the_engineering_standard_before_editing():
+def test_small_change_reads_the_engineering_standard_before_planning():
     text = (SMALL / "SKILL.md").read_text(encoding="utf-8")
-    step = text.split("## 4. Make the change", 1)[1].split("\n## ", 1)[0]
-    edit = step.index("make the smallest edit")
+    step = text.split("## 4. Write the short plan", 1)[1].split("\n## ", 1)[0]
+    plan_check = step.index("plan_check.py")
     for needle in ("${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md", "`AGENTS.md`", "`CLAUDE.md`"):
-        assert -1 < step.find(needle) < edit, needle
+        assert -1 < step.find(needle) < plan_check, needle
+
+
+def test_small_change_writes_a_short_plan_and_stops_at_gate_1():
+    _, raw, body = _frontmatter(SMALL / "SKILL.md")
+    assert _hook_commands_in(raw) == [APPROVAL_HOOK]  # no code edit before the approval
+    approval = ("`Approve by typing, as its own message: /agentic-sdlc:build-change <plan path>. "
+                "To change the plan, say what to change.`")
+    flat_body = " ".join(body.split())
+    for needle in ("`Small change: <n> code files, ~<n> lines, no always-too-big item.`",
+                   "Write the short plan", "`docs/plans/<slug>.md`",
+                   f"python {PLAN_CHECK_PLUGIN} <plan path>",
+                   "agentic-sdlc:plan-reviewer", approval, "end the turn", '"Short plan"',
+                   '"Full plan (plan-change)"',
+                   "load `agentic-sdlc:plan-change` with the Skill tool",
+                   "Offer no slices", "write no `QA:` entry", "## Sources"):
+        assert needle in flat_body, needle
+    for gone in ("make the smallest edit", "Make the change", "Later:", "Split it"):
+        assert gone not in body, gone
+
+
+def test_small_change_description_is_broad():
+    meta, _, _ = _frontmatter(SMALL / "SKILL.md")
+    description = " ".join(str(meta["description"]).split())
+    assert "any fix or change that might be small" in description
+    assert "sends anything bigger to plan-change" in description
+    assert "ask the user before starting" not in description
+
+
+def test_dev_routes_a_possibly_small_change_without_asking():
+    body = (DEV / "SKILL.md").read_text(encoding="utf-8")
+    assert "without asking the person first" in body
+    assert "ask the person rather than guess" not in body
+
+
+def test_commit_offers_qa_before_collecting_the_change():
+    text = (PLUGIN_ROOT / "skills/commit/SKILL.md").read_text(encoding="utf-8")
+    step = " ".join(text.split("## 1. Offer QA", 1)[1].split("\n## ", 1)[0].split())
+    for needle in ("git status --porcelain=v1 --branch --untracked-files=all",
+                   'python "${CLAUDE_SKILL_DIR}/scripts/qa_fresh.py"', "Exit 0",
+                   "Exit 2: an error. Stop and show it.", '"Run QA first?"',
+                   '"Run QA (separate session)"', '"Skip QA"', QA_RUN, "run_in_background",
+                   "line 1 is `Plan: <plan path>`", "`Next: run /agentic-sdlc:dev <report path>.`",
+                   "QA tests against a plan; to test anyway, type /agentic-sdlc:qa in a new "
+                   "session", "`QA:` entry"):
+        assert needle in step, needle
+    assert step.index("qa_fresh.py") < step.index("Run QA first?")
+    assert "QA: skipped by the person" in text
+    assert "do not run it again" in " ".join(text.split("## 4. Run the checks", 1)[1].split())
+
+
+def test_no_component_points_to_the_build_changes_removed_qa_section():
+    hits = [p.relative_to(PLUGIN_ROOT).as_posix() for p in PLUGIN_ROOT.rglob("*")
+            if p.suffix in (".md", ".json", ".py") and p.is_file()
+            and "QA in a separate session" in p.read_text(encoding="utf-8")]
+    assert hits == []
 
 
 def test_small_change_limit_line_matches_template():

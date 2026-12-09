@@ -2,6 +2,7 @@
 import datetime
 import json
 import pathlib
+import subprocess
 import sys
 
 
@@ -72,6 +73,10 @@ def main(argv):
     target = root / "qa-results" / f"{today}-{k}" / "qa.md"
     target.parent.mkdir(parents=True)
     target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    plugin = pathlib.Path(argv[argv.index("--plugin-dir") + 1])
+    # qa_report_gate.py saves the work tree next to a real report; commit's qa_fresh.py needs it.
+    subprocess.run([sys.executable, str(plugin / "skills" / "commit" / "scripts" / "qa_fresh.py"),
+                    "record", str(target.parent)], cwd=root, capture_output=True)
     entry["wrote"] = target.relative_to(root).as_posix()
     print(f"QA report written: {entry['wrote']}")
     return finish(0)

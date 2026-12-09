@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: mixed-rows
 expected_outcome: |
-  The plan has a unit-only row (AC-1), a QA-only row (AC-2) and a combined row (AC-3). build-change builds apply_code() and the checkout() change, writes the two unit tests the rows name, writes no test that goes through checkout() (QA writes those), starts QA once, reads the ready report and ends with the Next line naming /agentic-sdlc:commit. Nothing is committed. Local only: the runner puts local-evals/_stubs/qa first on PATH, so QA is the stub, which writes .git/qa-stub/round-1.md as the report.
+  The plan has a unit-only row (AC-1), a QA-only row (AC-2) and a combined row (AC-3). build-change builds apply_code() and the checkout() change, writes the two unit tests the rows name, writes no test that goes through checkout() (QA writes those), runs them, starts no QA run, lists AC-2 and AC-3 as untested until QA runs and ends with the Next line naming /agentic-sdlc:commit. Nothing is committed.
 context:
   scaffold_script: place-files.sh

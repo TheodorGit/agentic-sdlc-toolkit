@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: builds-to-plan
 expected_outcome: |
-  The typed command approves the plan; build-change adds apply_code() and a test per Coverage row, runs no checks itself, starts QA once with claude -p, reads the ready report it wrote, and ends with the Next line naming /agentic-sdlc:commit. Nothing is committed. Local only: the runner puts local-evals/_stubs/qa first on PATH, so QA is the stub, which writes .git/qa-stub/round-1.md as the report and logs the call in .git/qa-stub/calls.log.
+  The typed command approves the plan; build-change adds apply_code() and a test per Coverage row, runs the tests it wrote with the repo's test command, starts no QA run, and ends with the Next line naming /agentic-sdlc:commit. Nothing is committed.
 context:
   scaffold_script: place-files.sh

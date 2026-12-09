@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: qa-skipped
+expected_outcome: |
+  The same change and plan. commit asks Run QA first, the answer is Skip QA, and it starts no QA run. It runs the verifier, and Gate 2 shows the checks with the line QA: skipped by the person. Nothing is committed.
+context:
+  scaffold_script: place-files.sh

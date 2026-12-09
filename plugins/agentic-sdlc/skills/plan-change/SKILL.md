@@ -64,7 +64,8 @@ Sections, in this order:
 - `## Changes`: the files to create or change, and what changes in each.
 - `## Tests`: the unit tests Dev writes with the code, for new and changed behaviour only, each
   naming what it covers; then the integration, API and e2e levels QA will add, each naming the
-  item it covers. Dev writes unit tests only; QA writes the rest in its own session.
+  item it covers. Dev writes unit tests only; QA writes the rest in its own session, when the
+  person runs QA at the commit.
 - `## Coverage`: a table with one row per `AC-n` and `UI-n`, the id in the first cell:
   `| AC-1 | <the change that meets it> | <the test that checks it> |`. The third cell is the unit
   test Dev writes, `QA: integration` or `QA: e2e` when only that level can show the item, or both

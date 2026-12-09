@@ -9,8 +9,9 @@
   `docs/plans/` until then. A big feature (a new user flow, or more than one plan) gets
   `/agentic-sdlc:spec` first; each plan built from it starts with `Spec: docs/spec/<file>.md`
   and covers the spec's items.
-- `build-change` runs `/agentic-sdlc:qa <plan path>` itself in a separate headless session and
-  answers its findings; the person's review comes at `/agentic-sdlc:commit`.
+- QA is the person's choice: `/agentic-sdlc:commit` asks "Run QA first?" and on yes runs
+  `/agentic-sdlc:qa <plan path>` itself in a separate headless session; the person's review comes
+  at `/agentic-sdlc:commit`.
 - Plans live in `docs/plans/` (`plansDirectory` in `.claude/settings.json`). A plan is
   committed with the change it describes and uses repo-relative paths, never a home folder path.
 - When a change is ready to commit, stop and ask the user to run `/agentic-sdlc:commit`. Only a
@@ -18,8 +19,9 @@
   and never pushes.
 - The built-in `/ship` pushes and opens a pull request; this repo commits through
   `/agentic-sdlc:commit`.
-- A small change or fix goes through `/agentic-sdlc:small-change` (no spec or plan), then
-  `/agentic-sdlc:commit`. Start it only when the change is clearly within the limits, never for a
-  step of a change already in progress or planned; ask the user otherwise.
+- A fix or change that might be small goes through `/agentic-sdlc:small-change`: a short plan,
+  reviewed by `plan-reviewer`, approved by typing `/agentic-sdlc:build-change <plan path>`, then
+  `/agentic-sdlc:commit`. Its size check sends anything bigger to `plan-change`. Never start it
+  for a step of a change already in progress or planned.
 - <Claude-only lines go here: plugins or MCP servers to load, permission mode for this repo,
   anything other coding agents do not need. Everything shared belongs in AGENTS.md.>

@@ -157,6 +157,12 @@ def test_before_approval_only_plans_are_written(dirs):
     assert "as its own message" in err
 
 
+def test_no_approval_reason_names_both_planning_skills(dirs):
+    code, err = write(dirs, dirs.repo / "src/app.py")
+    assert code == 2
+    assert "/agentic-sdlc:plan-change or /agentic-sdlc:small-change" in err
+
+
 @pytest.mark.parametrize("rel,tool", [("src/app.py", "Write"), ("tests/test_x.py", "Edit"),
                                       ("src/x.ipynb", "NotebookEdit")])
 def test_after_approval_the_repo_is_open(dirs, rel, tool):

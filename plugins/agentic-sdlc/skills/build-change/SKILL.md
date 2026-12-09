@@ -1,10 +1,10 @@
 ---
 name: build-change
-description: Builds an approved plan to the engineering standard - the smallest change that meets every acceptance criterion, a unit test for each Coverage row that names one, written from the criterion - then runs QA in a separate headless session and answers its findings, up to three QA runs. Started only by the person typing /agentic-sdlc:build-change <plan path> as its own message, which is the plan's Gate 1 approval. Never commits.
+description: Builds an approved plan to the engineering standard - the smallest change that meets every acceptance criterion, a test for each Coverage row that names one, written from the criterion - then measures a small change against its size limits and runs the tests it wrote. Started only by the person typing /agentic-sdlc:build-change <plan path> as its own message, which is the plan's Gate 1 approval. Never commits and starts no QA run: QA is offered by /agentic-sdlc:commit.
 argument-hint: "[plan path]"
 disable-model-invocation: true
 model: sonnet
-allowed-tools: Read, Glob, Grep
+allowed-tools: Read, Glob, Grep, Bash(python "${CLAUDE_PLUGIN_ROOT}/skills/small-change/scripts/size_check.py"), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/small-change/scripts/size_check.py"), PowerShell(python "${CLAUDE_PLUGIN_ROOT}/skills/small-change/scripts/size_check.py"), PowerShell(python3 "${CLAUDE_PLUGIN_ROOT}/skills/small-change/scripts/size_check.py")
 hooks:
   PreToolUse:
     - matcher: "Write|Edit|NotebookEdit"
@@ -45,47 +45,44 @@ If `$ARGUMENTS` names no plan, ask which plan to build and stop. Otherwise read:
   criterion, fitted to the patterns of the module it touches, readable without comments that
   say what it does, with errors handled where input arrives.
 - Change only what the plan names. Code nearby that you would tidy stays as it is.
-- Write the unit test each Coverage row names, from the criterion, not from the code: a test
+- Write the test each Coverage row names, from the criterion, not from the code: a test
   copied from the code proves only that the code does what it does. Check each new test would
-  fail if the code it covers were broken. Write no test for a `QA: integration` or `QA: e2e`
-  entry: QA writes the integration, API and e2e tests in its own session.
+  fail if the code it covers were broken. For a plan whose first line starts `Small change:`,
+  write each test at the level the behaviour lives; for any other plan write the unit tests
+  only, and no test for a `QA: integration` or `QA: e2e` entry: QA writes those in its own
+  session, when the person asks for QA at the commit.
 - Change the reference docs that describe what you changed (README, flow docs), in the same
   change.
 - If a criterion turns out not to be buildable as written, or the plan is wrong, stop and say
   what and why. Do not edit the plan to fit the code: the person approved that plan, and an
   edited plan locks the gate until they approve again.
 
-## 3. QA in a separate session
+## 3. Check
 
-Do not run the repo's checks here: QA runs every documented check, and the `lint_on_edit` hook
-lints each edit. The commit reuses a `ready` QA run when no file changed since it, and otherwise
-runs its verifier before Gate 2. QA runs in a separate session because a tester who watched the
-code being written tests what the author meant, not what the plan asked. There is no human step
-between the build and QA: the person reviews the whole change at the commit's Gate 2.
+The `lint_on_edit` hook lints each edit. Run what follows, each command on its own, exactly as
+written (use `python3` if `python` is not found), unpiped, so each exit code is the command's own.
 
-1. Start QA with Bash, from the repo root, with the plan path filled in. Run it in the
-   background (`run_in_background`) and wait for it to finish; do not poll it:
+1. When the plan's first line starts `Small change:`, measure the real change:
 
    ```
-   claude -p "/agentic-sdlc:qa <plan path>" --plugin-dir "${CLAUDE_PLUGIN_ROOT}" --max-turns 100 --allowedTools Read Glob Grep Skill Agent Edit Write Bash --disallowedTools AskUserQuestion
+   python "${CLAUDE_PLUGIN_ROOT}/skills/small-change/scripts/size_check.py"
    ```
 
-2. Glob `qa-results/*/qa.md`, keep the reports whose line 1 is `Plan: <plan path>`, and read
-   the newest (the latest date in its folder name, then the highest number). If the run wrote
-   no new report, stop and show the run's last lines.
-3. Answer every finding as "Fixing QA findings" in `${CLAUDE_PLUGIN_ROOT}/skills/dev/SKILL.md`
-   says. A `criteria` finding ends the loop: it goes to `plan-change` and Gate 1, because the
-   person decides what the change is.
-4. When this round fixed anything, start QA again (the command above). Stop after three QA runs, or when a
-   round fixed nothing, and report what is left.
+   Exit 1 means the change went over a limit or touched an always-too-big path: stop and ask
+   "Keep the edit" (go on, and show the size in the report) or "Stop". Do not revert on your
+   own. Exit 2 means it could not measure: say why and stop.
+2. Run each test file you wrote or changed with the repo's test command from its Commands
+   section, one at a time. On a failure, fix the code within the plan and run it again; when the
+   plan itself is wrong, stop and say so. The repo's full checks run once, at the commit.
 
 ## 4. Report
 
 Give the plan path, the files changed, a table of Coverage rows with the test that now covers
-each, each QA run's report path and verdict, and one row per finding:
-`| F-n or row | kind | fixed or disputed | the change, or the reason |`.
+each, the size check's numbers for a small change, and each test run (command, exit code,
+summary line). List every Coverage row marked `QA:` as untested until QA runs: the commit asks
+whether to run it.
 
-When the newest report has no finding left unanswered, end with
-`Next: run /agentic-sdlc:commit <one-line summary>.` Otherwise name what is left and what it
-needs. Do not run `git add`, `git commit` or `git push`: the commit skill is the one path to a
-commit, so every change gets the same docs check, rules review and human approval.
+End with `Next: run /agentic-sdlc:commit <one-line summary>.`
+
+Never run `git add`, `git commit` or `git push`: the commit skill is the one path to a commit,
+so every change gets the same docs check, rules review and human approval.

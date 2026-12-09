@@ -1,7 +1,7 @@
 {
   "name": "agentic-sdlc",
-  "version": "0.7.1",
-  "description": "Claude Code best practices as working parts: plan and rules reviewers, a verifier, a repo audit with setup templates, spec, dev (the senior engineer role, with its engineering standard), plan-change and build-change (plan, review, approve by typing the build command, which a hook enforces, then build), qa and test-change (test a built change in a separate headless session that the build starts), small-change and commit workflows, Playwright e2e suites through a bundled Playwright MCP server, flow docs kept current by a docs updater and a git docs check, and guard hooks for an AI-driven SDLC.",
+  "version": "0.8.0",
+  "description": "Claude Code best practices as working parts: plan and rules reviewers, a verifier, a repo audit with setup templates, spec, dev (the senior engineer role, with its engineering standard), plan-change and build-change (plan, review, approve by typing the build command, which a hook enforces, then build), qa and test-change (test a built change in a separate headless session that commit offers), small-change (a short plan, a review and the same approval) and commit workflows, Playwright e2e suites through a bundled Playwright MCP server, flow docs kept current by a docs updater and a git docs check, and guard hooks for an AI-driven SDLC.",
   "author": {
     "name": "TheodorGit"
   },

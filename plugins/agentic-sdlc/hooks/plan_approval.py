@@ -28,8 +28,9 @@ NOT_A_PLAN = "not approved: {} is not a file under docs/plans/ of this repo"
 CHECK_FAILED = "not approved: plan_check.py found problems in {}; fix the plan, then " + TYPE_IT
 APPROVED = (NAME + ": approved {} for this session; files outside docs/plans/ may be written "
             "until the plan changes")
-NO_APPROVAL = ("no plan approved in this session: finish /agentic-sdlc:plan-change and ask the "
-               "person to " + TYPE_IT + ". Do not work around this")
+NO_APPROVAL = ("no plan approved in this session: finish the plan (/agentic-sdlc:plan-change or "
+               "/agentic-sdlc:small-change) and ask the person to " + TYPE_IT
+               + ". Do not work around this")
 GONE = "the approved plan {} is gone: ask the person to " + TYPE_IT + " for the plan to build"
 CHANGED = ("{0} changed after it was approved: show the change at Gate 1 and ask the person to "
            "type /agentic-sdlc:build-change {0} again, as its own message")

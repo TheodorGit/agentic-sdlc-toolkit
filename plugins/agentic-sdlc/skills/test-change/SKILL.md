@@ -51,7 +51,7 @@ not piped. Only these exact forms are pre-approved.
   status, in full. `AGENTS.md` and `CLAUDE.md`, for the test command and the test layout. The
   `docs/flows/*.md` whose `## Files` list a changed file. The testing standard.
 - **Who wrote it.** If this session wrote or edited the change, say so and stop: QA runs in
-  a separate session, as `## 3. QA in a separate session` of `${CLAUDE_PLUGIN_ROOT}/skills/build-change/SKILL.md`
+  a separate session, as `## 1. Offer QA` of `${CLAUDE_PLUGIN_ROOT}/skills/commit/SKILL.md`
   starts it. A tester who wrote the code tests what they meant, not what was asked.
 
 ## 2. Review the criteria

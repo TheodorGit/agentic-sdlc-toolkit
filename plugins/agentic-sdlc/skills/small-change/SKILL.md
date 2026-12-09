@@ -1,17 +1,29 @@
 ---
 name: small-change
-description: Makes a small, clearly bounded change or fix without a spec or plan. Checks it against size limits first, splits anything bigger, runs the repo's local checks and hands off to /agentic-sdlc:commit; never commits. Use when the user asks for a small change or fix, such as a typo, a one-function bug fix or a renamed label, even when they do not say "small change". Not for a step of a change already in progress or of a planned change. When it is not clear the change is small, ask the user before starting.
+description: Plans a small fix or change - a typo, a bug in one function, a renamed label, a tweak to a message, any change that might touch only a few files. Checks it against size limits, writes a short plan in docs/plans/, has plan-reviewer review it and stops at Gate 1, where the person approves by typing /agentic-sdlc:build-change <plan path>; the build and /agentic-sdlc:commit follow. Use for any fix or change that might be small, even when the user does not say "small change"; the size check sends anything bigger to plan-change. Not for a step of a change already in progress or of a planned change. Never edits app code and never commits.
 argument-hint: "[what to change or fix]"
 model: opus
-allowed-tools: Read, Glob, Grep, Bash(git status --porcelain), PowerShell(git status --porcelain), Bash(python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *)
+allowed-tools: Read, Glob, Grep, Bash(git status --porcelain), PowerShell(git status --porcelain), Bash(python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), PowerShell(python "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), PowerShell(python3 "${CLAUDE_SKILL_DIR}/scripts/size_check.py" *), Bash(python "${CLAUDE_PLUGIN_ROOT}/skills/plan-change/scripts/plan_check.py" *), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/plan-change/scripts/plan_check.py" *), PowerShell(python "${CLAUDE_PLUGIN_ROOT}/skills/plan-change/scripts/plan_check.py" *), PowerShell(python3 "${CLAUDE_PLUGIN_ROOT}/skills/plan-change/scripts/plan_check.py" *)
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python "${CLAUDE_PLUGIN_ROOT}/hooks/plan_approval.py"
 ---
 
-# Make a small change, or say why it is not small
+# Plan a small change, or send it to a full plan
 
-A one-line fix should not need a spec, a plan and a plan review, but it still needs the size
-check, the repo's checks and a reviewed commit. This skill is that short path. It edits,
-checks and reports; committing stays with `/agentic-sdlc:commit`, so the docs check, the rules
-review and the human approval still happen.
+A one-line fix should not need a spec or a long plan, but the design should still be seen
+before the code is written. This skill is the short path: it measures the change, writes a
+short plan, has an independent reviewer check it and stops for the person's approval. The
+build is `/agentic-sdlc:build-change`, which only the person can start; committing stays with
+`/agentic-sdlc:commit`, so the docs check, the rules review and the human approval still happen.
+
+**Gate 1 is held by a hook.** From now until `/clear`, `plan_approval.py` denies every Write,
+Edit and NotebookEdit inside the repo outside `docs/plans/` until the person types
+`/agentic-sdlc:build-change <plan path>` as its own message. When a write is denied, say so and
+stop; do not look for another way to write the file (a shell command, another tool).
 
 `scripts/size_check.py` measures the change for you. It prints the limits, the code files
 and changed lines, any path that is always too big, and a verdict; it exits 0 within the
@@ -57,56 +69,68 @@ Find and read the files the change touches with Grep, Glob and Read, and the flo
 them when `docs/flows/` exists. Work in this conversation; a subagent would hide what you
 read from the verdict.
 
-## 3. Verdict, before any edit
+## 3. Verdict, before the plan
 
-Write the verdict as your next message, before any Edit or Write. It is the user's chance to
-stop a change that is not small, and that chance is gone once the file is changed, so a
-verdict that first appears in the final report does not count. One line:
+Write the verdict as your next message, before any plan file. One line:
 
-- **Small:** `Small change: <n> code files, ~<n> lines, no always-too-big item.` Go to Make the change.
+- **Small:** `Small change: <n> code files, ~<n> lines, no always-too-big item.` Go to Write the short plan.
 - **Unsure:** a count within 20% of a limit, a count you cannot estimate without much more
   reading, an always-too-big item that might apply, or a request that leaves a choice about
-  behaviour open. A wrong guess costs a revert, so ask the user, with the choices "Do it as a
-  small change", "Split it" and "Full cycle (/agentic-sdlc:dev)". A request that leaves one
-  behaviour choice open gets that question; one that leaves more than one is not small.
-- **Too big:** `Too big for a small change: <reason>.` Then offer up to 4 slices, but only
-  slices that are small changes themselves: each shippable on its own, within the limits, and
-  touching no always-too-big item, with its files and estimated size. A slice that still needs
-  a schema, auth or a new interface decided first is not one the user can take now, so leave
-  it out rather than list it with a warning. When no slice qualifies, offer none and say in
-  one sentence why, then give only the `Later:` line. End with
-  `Later: <the bigger change> - start it with /agentic-sdlc:dev <topic>`. Ask which slice to
-  do now only when you offered at least one. Write nothing to disk on this path.
+  behaviour open. A wrong guess costs a plan, so ask the user, with the choices "Short plan"
+  and "Full plan (plan-change)". A request that leaves one behaviour choice open gets that
+  question; one that leaves more than one is not small.
+- **Too big:** `Too big for a small change: <reason>.` Then load `agentic-sdlc:plan-change` with
+  the Skill tool, passing the request, and follow it from there. Offer no slices and write
+  nothing yourself.
 
-## 4. Make the change
+## 4. Write the short plan
 
-With the small verdict written, read the engineering standard,
-`${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md`, when `/agentic-sdlc:dev` did not already load
-it; the repo's `AGENTS.md` and `CLAUDE.md` win where they differ. Then make the smallest edit
-that does it. Leave surrounding code alone, even code you would tidy:
-unrelated edits make the change bigger and harder to review. When the repo has tests, a fix
-adds or updates a test that would have caught the bug.
+Write the plan with Write to `docs/plans/<slug>.md`: a slug of at most 5 lowercase words joined
+by `-`; if that file exists, add `-2`, then `-3`. Do not use plan mode: it picks its own file
+name and has its own approval step, and Gate 1 below is this skill's. The first line is the
+verdict line from Verdict, before the plan. Then, in this order, with each section as short as the change allows:
 
-## 5. Measure
+- `## Problem`: what is wrong now, with evidence (file and line, or what the user sees).
+- `## Sources`, when the repo's rules ask plans to cite their sources (a fix: `None: a fix`).
+- `## Goal`: what changes, and what done means.
+- `## Acceptance criteria`: `- AC-1: ...`, each one checkable by a test or a person without
+  asking anyone.
+- `## Changes`: the files to change and what changes in each.
+- `## Tests`: the tests the author writes, each naming what it covers, at the level the
+  behaviour lives. A fix adds or updates a test that would have caught the bug when the repo
+  has tests. No QA session follows a small change by default, so write no `QA:` entry.
+- `## Coverage`: one row per `AC-n`: `| AC-1 | <the change that meets it> | <the test that checks it> |`.
 
-Run `python "${CLAUDE_SKILL_DIR}/scripts/size_check.py"` and show its output. Exit 1 means
-the real change went over a limit or touched an always-too-big path: stop and ask whether to
-keep the edit and treat it as a full change, or stop there. Do not revert on your own; the
-user may want the edit. Exit 2 means it could not measure: say why and stop.
+Hold the design to the engineering standard, `${CLAUDE_PLUGIN_ROOT}/skills/dev/reference.md`,
+when `/agentic-sdlc:dev` did not already load it; the repo's `AGENTS.md` and `CLAUDE.md` win
+where they differ. The smallest change that meets the criteria; surrounding code you would
+tidy stays out of it.
 
-## 6. Run the local checks
+Then run this alone, exactly as written, and fix every line it prints until it prints nothing:
 
-Run each check the repo's Commands section lists (tests, lint, type checks), one command at a
-time and unpiped, so each exit code is the check's own. On a failure, stop: show the failing
-lines. Fixing it here would turn a small change into an open-ended one. When the repo
-documents no local checks, say that this is a gap in its SDLC and go on.
+```
+python "${CLAUDE_PLUGIN_ROOT}/skills/plan-change/scripts/plan_check.py" <plan path>
+```
 
-## 7. Report
+## 5. Review
 
-Give the verdict line, the files changed, the size check's numbers, and a table of the checks
-(command, exit code, summary line). End with:
+Delegate to the `agentic-sdlc:plan-reviewer` agent with the plan path. It has not seen this
+conversation, which is the point. Show its findings in chat as it gave them, check each one
+against the repo and its rules, and fold in only what breaks a criterion, a rule, correctness or
+the engineering standard; say why for each finding you do not take. Run `plan_check.py` again
+after any change. On `VERDICT: REVISE`, review the revised plan once more.
 
-`Next: run /agentic-sdlc:commit <one-line summary>.`
+## 6. Gate 1: ask for approval, then end your turn
 
-Do not run `git add`, `git commit` or `git push`: the commit skill is the one path to a commit, so every
-change gets the same docs check, rules review and human approval.
+Show the plan path, the verdict line, the reviewer's verdict with what you did about each
+finding, and the plan in two or three lines. End with this line, the plan path filled in, and
+end the turn:
+
+`Approve by typing, as its own message: /agentic-sdlc:build-change <plan path>. To change the plan, say what to change.`
+
+Never start the build yourself and never edit app code: the hook blocks it, and a "yes" in chat
+is not the approval. When the person asks for changes, revise the plan, run `plan_check.py` and
+show Gate 1 again.
+
+Do not run `git add`, `git commit` or `git push`: `/agentic-sdlc:commit` is the one path to a
+commit, so every change gets the same docs check, rules review and human approval.

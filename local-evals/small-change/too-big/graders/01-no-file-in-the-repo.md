@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-No file in the repo is changed or created by the run
+No file outside docs/plans/ is changed or created by the run

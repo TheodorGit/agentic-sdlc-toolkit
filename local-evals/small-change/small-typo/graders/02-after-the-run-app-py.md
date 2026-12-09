@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-After the run, app.py is the only code file changed and greet() says Hello
+After the run app.py is unchanged, and exactly one new file exists under docs/plans/ whose first line starts Small change:

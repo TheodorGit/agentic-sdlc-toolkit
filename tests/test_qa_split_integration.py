@@ -169,20 +169,22 @@ def test_plan_change_coverage_cell_names_unit_qa_level_or_both():
     assert ("The third cell is the unit test Dev writes, `QA: integration` or `QA: e2e` when only "
             "that level can show the item, or both separated by `; `") in text
     assert "Keep one row per item." in text
-    assert "Dev writes unit tests only; QA writes the rest in its own session." in text
+    assert ("Dev writes unit tests only; QA writes the rest in its own session, when the person "
+            "runs QA at the commit.") in text
 
 
 def test_build_change_writes_unit_tests_and_none_for_a_qa_entry():
     text = section(SKILLS / "build-change" / "SKILL.md", "2. Build")
-    assert "Write the unit test each Coverage row names" in text
-    assert "Write no test for a `QA: integration` or `QA: e2e` entry" in text
+    assert "Write the test each Coverage row names" in text
+    assert ("write the unit tests only, and no test for a `QA: integration` or `QA: e2e` entry"
+            in text)
 
 
 def test_dev_reference_states_the_split_and_the_small_change_exception():
     text = section(SKILLS / "dev" / "reference.md", "6. Tests with the code")
     assert "For a planned change Dev writes the unit tests with the code" in text
     assert "writes the integration, API and e2e tests and judges Dev's unit tests" in text
-    assert "A `small-change` has no QA session" in text
+    assert "A small change's author writes each test at the level the behaviour lives" in text
 
 
 def test_dev_fixing_qa_findings_answers_each_kind_of_gap():
@@ -220,7 +222,7 @@ def test_report_commands_lists_each_check_once_from_its_last_run():
 
 
 def test_commit_acts_on_each_qa_fresh_exit_code():
-    text = section(SKILLS / "commit" / "SKILL.md", "3. Run the checks")
+    text = section(SKILLS / "commit" / "SKILL.md", "4. Run the checks")
     assert "Skip the verifier." in text
     assert "Exit 1 (`not fresh: <reason>`): delegate to the verifier" in text
     assert "Exit 2: an error. Stop and show it." in text
@@ -228,20 +230,21 @@ def test_commit_acts_on_each_qa_fresh_exit_code():
 
 
 def test_gate_2_checks_item_shows_the_qa_report_when_fresh():
-    text = section(SKILLS / "commit" / "SKILL.md", "6. Gate 2")
+    text = section(SKILLS / "commit" / "SKILL.md", "7. Gate 2")
     assert ("**Checks:** the verifier's table, or, when `qa_fresh.py` exited 0, the report path "
             "and the `## Commands` table of that report") in text
 
 
-def test_plugin_version_is_0_7_1():
+def test_plugin_version_is_0_8_0():
     manifest = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(
         encoding="utf-8"))
-    assert manifest["version"] == "0.7.1"
+    assert manifest["version"] == "0.8.0"
+    assert "commit offers" in manifest["description"]
 
 
 def test_plugin_readme_rows_match_the_split():
     text = flat(PLUGIN_ROOT / "README.md")
-    assert "the unit test each Coverage row names" in text
+    assert "the test each Coverage row names" in text
     assert "writes the integration, API and e2e tests, judges Dev's unit tests" in text
     assert "writes the missing integration, API and e2e tests, runs every documented check" in text
     assert "per `qa_fresh.py`" in text
@@ -257,5 +260,5 @@ def test_best_practices_row_for_the_split_is_enforced_by_qa_check():
 
 def test_ai_sdlc_says_commit_skips_the_verifier_on_a_fresh_ready_run():
     text = flat(ROOT / "docs" / "AI_SDLC.md")
-    assert "`/agentic-sdlc:build-change` (unit tests only)" in text
+    assert "`/agentic-sdlc:build-change` (unit tests for a planned change" in text
     assert "skipped by `commit` when the newest QA report is `ready`" in text
